@@ -31,16 +31,15 @@ def fuse_sources(raw=None):
     """Combine the raw table into one record per hour."""
     table = get_raw_table() if raw is None else raw.copy()
 
-    # Rule 1: average (mean() ignores a missing value)
-    table["temperature"] = table[["temperature_2m", "ow_temperature"]].mean(axis=1)
-    table["humidity"] = table[["relative_humidity_2m", "ow_humidity"]].mean(axis=1)
-    table["wind_speed"] = table[["wind_speed_10m", "ow_wind_speed"]].mean(axis=1)
-
-    # Rule 2: priority (OpenWeather first, Open-Meteo if it is missing)
-    table["wind_direction"] = table["ow_wind_direction"].fillna(
-        table["wind_direction_10m"]
-    )
-
+    # Rule: Open-Meteo is the main source for these columns.
+    # History (backfill) only has Open-Meteo, so using it everywhere keeps
+    # training rows and live rows identical in how they are built.
+    # The OpenWeather values stay in the table as separate ow_ columns.
+    table["temperature"] = table["temperature_2m"]
+    table["humidity"] = table["relative_humidity_2m"].astype(float)
+    table["wind_speed"] = table["wind_speed_10m"]
+    table["wind_direction"] = table["wind_direction_10m"].astype(float)
+    
     return table
 
 
