@@ -8,3 +8,4 @@ seaborn
 ipykernel
 hopsworks[python]
 deltalake
+torch
