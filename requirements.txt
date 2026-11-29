@@ -9,3 +9,4 @@ ipykernel
 hopsworks[python]
 deltalake
 torch
+statsmodels
