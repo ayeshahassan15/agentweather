@@ -22,9 +22,9 @@ class WeatherLSTM(nn.Module):
         return self.head(out[:, -1, :])   # memory after the last hour
 
 
-if __name__ == "__main__":
+def train_lstm(d, verbose=True):
+    """Train with early stopping. Returns (best_weights, best_val_loss, best_epoch)."""
     torch.manual_seed(42)
-    d = build_sequences()
     X_tr, Y_tr = torch.from_numpy(d["X_train"]), torch.from_numpy(d["Y_train"])
     X_va, Y_va = torch.from_numpy(d["X_val"]), torch.from_numpy(d["Y_val"])
 
@@ -49,8 +49,9 @@ if __name__ == "__main__":
         model.eval()
         with torch.no_grad():
             val_loss = loss_fn(model(X_va), Y_va).item()
-        print(f"epoch {epoch:2d} | train loss {total / len(X_tr):.4f} | "
-              f"val loss {val_loss:.4f} | {time.time() - t0:.0f}s")
+        if verbose:
+            print(f"epoch {epoch:2d} | train loss {total / len(X_tr):.4f} | "
+                  f"val loss {val_loss:.4f} | {time.time() - t0:.0f}s")
 
         if val_loss < best_val:
             best_val, best_epoch, wait = val_loss, epoch, 0
@@ -58,8 +59,12 @@ if __name__ == "__main__":
         else:
             wait += 1
             if wait >= PATIENCE:
-                print("stopping early")
                 break
+    return best_state, best_val, best_epoch
 
-    torch.save(best_state, "training_pipeline/lstm_weights.pt")
-    print(f"saved best weights: epoch {best_epoch}, val loss {best_val:.4f}")
+
+if __name__ == "__main__":
+    d = build_sequences()
+    state, val_loss, epoch = train_lstm(d)
+    torch.save(state, "training_pipeline/lstm_weights.pt")
+    print(f"saved best weights: epoch {epoch}, val loss {val_loss:.4f}")

@@ -5,11 +5,11 @@ from data import load_data, time_split, feature_columns, target_columns
 
 SEQ_LEN = 24   # the network reads the last 24 hours
 
-
-def build_sequences():
-    df = load_data()
+def build_sequences(df=None):
+    df = load_data() if df is None else df.copy()
     train, val = time_split(df)
 
+    # wind direction as sine/cosine, for inputs and for the target
     # wind direction as sine/cosine, for inputs and for the target
     rad = np.radians(df["wind_direction"])
     df["wind_dir_sin"], df["wind_dir_cos"] = np.sin(rad), np.cos(rad)
