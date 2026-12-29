@@ -1,0 +1,31 @@
+name: Daily training
+
+on:
+  schedule:
+    - cron: "42 21 * * *"   # 02:42 in Karachi
+  workflow_dispatch:        # the Drift Agent (or you) can start it any time
+
+permissions:
+  contents: read
+
+concurrency:
+  group: training
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install packages
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Train, compare and register
+        run: python training_pipeline/train.py

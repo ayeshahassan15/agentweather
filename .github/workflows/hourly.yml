@@ -1,0 +1,38 @@
+name: Hourly pipeline and agents
+
+on:
+  schedule:
+    - cron: "12 * * * *"   # every hour at minute 12 (GitHub is busiest at minute 0)
+  workflow_dispatch:       # adds a "Run workflow" button
+
+permissions:
+  contents: read
+  actions: write   # the Drift Agent starts the training workflow
+  issues: write    # the Drift Agent opens an issue to alert the team
+
+concurrency:
+  group: hourly    # never two hourly runs at the same time
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install packages
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Fetch new data and build features
+        run: python feature_pipeline/run_feature_pipeline.py
+      - name: Run the four agents
+        run: python agents/run_agents.py
