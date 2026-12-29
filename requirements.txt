@@ -2,7 +2,8 @@ requests
 python-dotenv
 pandas
 numpy
-scikit-learn
+# fixed version: saved models must be opened with the same scikit-learn that made them
+scikit-learn==1.10.0
 matplotlib
 seaborn
 ipykernel
@@ -10,3 +11,8 @@ hopsworks[python]
 deltalake
 torch
 statsmodels
+shap
+langgraph
+streamlit
+plotly
+pytest
