@@ -1,0 +1,7 @@
+# Streamlit Community Cloud installs only these (the dashboard does not need torch)
+streamlit
+plotly
+pandas
+numpy
+python-dotenv
+hopsworks[python]
