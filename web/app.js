@@ -55,6 +55,8 @@ function chart(title, traces, layout = {}, height = 260) {
   }, { displayModeBar: false, responsive: true }));
   return el("section", { className: "card" }, el("h3", { textContent: title }), box);
 }
+// A dry day is a flat line at 0: show 0 to 1 mm, not -1 to 1
+const rainAxis = y => ({ range: [0, Math.max(1, Math.max(...y) * 1.1)] });
 const suffix = m => ({ ticksuffix: unit(m) ? " " + unit(m) : "" });
 function line(label, s, color, dots) {
   return { x: s.x, y: s.y, name: label, mode: dots ? "markers" : "lines", line: { width: 2, color },
@@ -111,7 +113,7 @@ function forecastPage() {
   page.append(el("div", { className: "grid" }, ...ready.map(m => {
     const wind = m === "wind_direction";
     return chart(name(m), [line("Last 24 hours", D.past[m], GREY, wind), line("Forecast", D.forecast[m], BLUE, wind)],
-      { yaxis: wind ? { range: [0, 360], tickvals: [0, 90, 180, 270, 360], ticktext: ["N", "E", "S", "W", "N"] } : suffix(m) });
+      { yaxis: wind ? { range: [0, 360], tickvals: [0, 90, 180, 270, 360], ticktext: ["N", "E", "S", "W", "N"] } : { ...suffix(m), ...(m === "precipitation" ? rainAxis([...D.past[m].y, ...D.forecast[m].y]) : {}) } });
   })));
   const times = D.forecast[ready[0]].x;
   page.append(el("details", {}, el("summary", { textContent: "Show the forecasts as a table" }),

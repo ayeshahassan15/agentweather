@@ -34,6 +34,8 @@ def past_and_forecast(past, future, title, unit, is_angle=False):
                          ticktext=["N", "E", "S", "W", "N"], ticksuffix="")
     elif min(past.min(), future.min()) >= 0:
         fig.update_yaxes(rangemode="tozero" if past.max() < 15 else "normal")
+    if title == "Rain":   # a dry day is a flat line at 0: show 0 to 1 mm, not -1 to 1
+        fig.update_yaxes(range=[0, max(1, past.max() * 1.1, future.max() * 1.1)])
     return fig
 
 
