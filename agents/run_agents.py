@@ -1,0 +1,15 @@
+# Run all four agents once. GitHub Actions does this every hour, after the feature pipeline.
+import sys
+
+from graph import build
+
+if __name__ == "__main__":
+    state = build().invoke({})
+    print("\nForecasts for the next 24 hours:", len(state["forecasts"]))
+    print("New alerts:", len(state["new_alerts"]))
+    if state.get("report"):
+        print("\n" + state["report"])
+
+    # A crashed agent should turn the GitHub run red, so we notice it
+    if any(f["kind"] == "agent" for f in state["failures"]):
+        sys.exit("At least one agent crashed. See agent_failure_log.")
