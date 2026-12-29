@@ -2,6 +2,7 @@
 import sys
 
 from graph import build
+from store import wait_for_jobs
 
 if __name__ == "__main__":
     state = build().invoke({})
@@ -9,6 +10,8 @@ if __name__ == "__main__":
     print("New alerts:", len(state["new_alerts"]))
     if state.get("report"):
         print("\n" + state["report"])
+
+    wait_for_jobs()   # the web dashboard is built next and needs these tables
 
     # A crashed agent should turn the GitHub run red, so we notice it
     if any(f["kind"] == "agent" for f in state["failures"]):

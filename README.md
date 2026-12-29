@@ -25,6 +25,7 @@ flowchart LR
     F -->|forecasts and logs| C
     J -->|drift found| D
     C --> K[Streamlit dashboard]
+    C -->|one data file every hour| L[Website on Vercel]
 ```
 
 | Folder | What is inside |
@@ -32,7 +33,8 @@ flowchart LR
 | `feature_pipeline/` | Fetch, fuse, fill gaps, build features, backfill, targets, `store.py` (all table reads and writes) |
 | `training_pipeline/` | Naive, Ridge, Random Forest, SARIMAX, LSTM, scoring, SHAP, Model Registry |
 | `agents/` | Forecast, Alert, Weather Report and Drift agents in one LangGraph graph (`graph.py`) |
-| `dashboard/` | Streamlit app |
+| `dashboard/` | Streamlit app, and `export_web.py`, which writes the data file for the website |
+| `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys |
 | `notebooks/` | EDA |
 | `tests/` | Tests of the whole system on made-up data, with no internet or keys needed |
 | `.github/workflows/` | `hourly.yml` (features and agents), `train.yml` (daily, and when drift is found) |

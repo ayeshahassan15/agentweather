@@ -18,3 +18,13 @@ def test_page_opens(backfilled, tmp_path, page, only_features):
     result = AppTest.from_string(source + f"\n{page}()\n", default_timeout=30).run()
     assert not result.exception
     assert result.title
+
+
+def test_web_export(backfilled):
+    import json
+    import sys
+    sys.path.append(str(Path(APP).parent))
+    import export_web
+    text = json.dumps(export_web.build(), allow_nan=False)   # NaN would break the website
+    assert len(text) < 1_000_000
+    assert len(json.loads(text)["past"]["temperature"]["y"]) == 25

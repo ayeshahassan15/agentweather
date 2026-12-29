@@ -225,3 +225,7 @@ __marimo__/
 *.pt
 
 models_local/
+
+# Local copy of the web dashboard data (the real one is on the dashboard-data branch)
+web/data.json
+site/

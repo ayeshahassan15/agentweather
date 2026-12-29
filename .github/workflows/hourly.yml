@@ -6,7 +6,7 @@ on:
   workflow_dispatch:       # adds a "Run workflow" button
 
 permissions:
-  contents: read
+  contents: write  # to publish the data file of the web dashboard
   actions: write   # the Drift Agent starts the training workflow
   issues: write    # the Drift Agent opens an issue to alert the team
 
@@ -36,3 +36,17 @@ jobs:
         run: python feature_pipeline/run_feature_pipeline.py
       - name: Run the four agents
         run: python agents/run_agents.py
+      - name: Build the data file for the web dashboard
+        if: ${{ !cancelled() }}   # also when an agent failed, so the dashboard shows the failure
+        run: python dashboard/export_web.py site/data.json
+      - name: Publish it on the dashboard-data branch
+        if: ${{ !cancelled() }}
+        run: |
+          # This branch only ever holds the newest file, so the repo does not grow every hour
+          cp vercel.json site/
+          cd site
+          git init -q -b dashboard-data
+          git add data.json vercel.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Dashboard data"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dashboard-data

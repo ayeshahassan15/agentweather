@@ -36,6 +36,7 @@ class Group:
             df = pd.concat([self.read(), df]).drop_duplicates(self.key, keep="last")
         (self.path.with_suffix(".key")).write_text(json.dumps(self.key))
         df.reset_index(drop=True).to_pickle(self.path)
+        return None, None
 
 
 class Store:

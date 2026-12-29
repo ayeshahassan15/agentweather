@@ -1,6 +1,8 @@
 # One place for reading from and writing to the Hopsworks Feature Store.
 # Every other file uses read_table() and save_table(), so the connection details
 # and the table list live here only.
+import time
+
 import pandas as pd
 
 from hopsworks_connect import connect
@@ -22,6 +24,7 @@ TABLES = {
 }
 
 _connection = None
+_jobs = {}   # writing jobs we started: {table name: job}
 
 
 def get_project():
@@ -105,5 +108,23 @@ def save_table(name, df, wait=False):
     df = _match_types(df, group)
     if len(df) == 0:
         return
-    group.insert(df, wait=wait)
+    job, _ = group.insert(df, wait=wait)
+    if job is not None and not wait:
+        _jobs[name] = job
     print(f"{name}: saved {len(df)} rows")
+
+
+def wait_for_jobs(minutes=12):
+    """Wait until Hopsworks has finished writing everything we saved.
+    The jobs run at the same time, so this takes as long as the slowest one."""
+    deadline = time.time() + minutes * 60
+    while _jobs and time.time() < deadline:
+        for name, job in list(_jobs.items()):
+            state = job.get_final_state()
+            if state != "UNDEFINED":   # UNDEFINED means: still running
+                print(f"{name}: writing job {state}")
+                del _jobs[name]
+        if _jobs:
+            time.sleep(15)
+    if _jobs:
+        print("still writing after", minutes, "minutes:", ", ".join(_jobs))
