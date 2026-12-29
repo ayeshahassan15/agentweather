@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 90
     env:
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,5 +28,7 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+      - name: Fill any missing hours first
+        run: python feature_pipeline/run_feature_pipeline.py
       - name: Train, compare and register
         run: python training_pipeline/train.py

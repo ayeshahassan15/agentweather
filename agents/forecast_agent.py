@@ -25,7 +25,8 @@ def run(state):
     base_times = history["time"][history["time"] > latest - pd.Timedelta(hours=HOURS)]
     done = set()
     if len(ledger):
-        done = set(zip(ledger["metric"], ledger["target_time"]))
+        real = ledger[ledger["model_name"] != "naive_fallback"]   # replace fallbacks when the model works again
+        done = set(zip(real["metric"], real["target_time"]))
 
     mr = get_registry()
     for metric in common.METRICS:
@@ -59,5 +60,6 @@ def run(state):
     save_table("forecast_ledger", new)
 
     ledger = pd.concat([t for t in (ledger, new) if len(t)], ignore_index=True)
+    ledger = ledger.drop_duplicates(["metric", "target_time"], keep="last")
     upcoming = ledger[ledger["target_time"] > latest]
     return {"ledger": ledger, "forecasts": upcoming, "decisions": decisions, "failures": failures}

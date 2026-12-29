@@ -53,7 +53,7 @@ def explain(name, entry, metric, df, train, val):
     if name == "lstm":
         importance = _lstm_importance(entry["model"], features, metric, df, train, val)
     else:
-        X_train = add_circle_features(train)[features].sample(SAMPLE, random_state=42)
+        X_train = add_circle_features(train)[features].sample(100, random_state=42)
         X_val = add_circle_features(val)[features].sample(SAMPLE, random_state=42)
         models = entry["model"] if metric == "wind_direction" else [entry["model"]]
         importance = sum(_sklearn_importance(m, X_train, X_val) for m in models)

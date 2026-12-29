@@ -172,6 +172,12 @@ def test_forecast_fallback(backfilled, monkeypatch):
     result = forecast_agent.run({"history": load_features(), "ledger": pd.DataFrame()})
     assert set(result["ledger"]["model_name"]) == {"naive_fallback"} and len(result["failures"]) == 8
 
+    # when the models work again, the fallback forecasts are replaced
+    monkeypatch.undo()
+    monkeypatch.setattr(forecast_agent, "save_table", lambda *a: None)
+    fixed = forecast_agent.run({"history": load_features(), "ledger": result["ledger"]})["ledger"]
+    assert len(fixed) == 8 * 24 and "naive_fallback" not in set(fixed["model_name"])
+
 
 def test_rules():
     from rules import find_hazards
