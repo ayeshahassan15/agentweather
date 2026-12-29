@@ -18,6 +18,7 @@ TIMEZONE = "Asia/Karachi"
 # Secret keys, loaded from .env (never typed here)
 OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")
 HOPSWORKS_API_KEY = os.getenv("HOPSWORKS_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 # Hopsworks details (not secret)
 HOPSWORKS_HOST = "eu-west.cloud.hopsworks.ai"

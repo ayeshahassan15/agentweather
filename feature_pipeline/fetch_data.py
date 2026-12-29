@@ -9,7 +9,7 @@ import pandas as pd
 import config
 
 
-def fetch_openmeteo_weather():
+def fetch_openmeteo_weather(past_days=1):
     """Ask Open-Meteo for hourly weather and return it as a table."""
     response = requests.get(
         "https://api.open-meteo.com/v1/forecast",
@@ -22,7 +22,7 @@ def fetch_openmeteo_weather():
                 "wind_direction_10m,uv_index"
             ),
             "wind_speed_unit": "ms",
-            "past_days": 1,
+            "past_days": past_days,
             "forecast_days": 1,
             "timezone": config.TIMEZONE,
         },
@@ -35,7 +35,7 @@ def fetch_openmeteo_weather():
     return table
 
 
-def fetch_openmeteo_air_quality():
+def fetch_openmeteo_air_quality(past_days=1):
     """Ask Open-Meteo for hourly air quality and return it as a table."""
     response = requests.get(
         "https://air-quality-api.open-meteo.com/v1/air-quality",
@@ -46,7 +46,7 @@ def fetch_openmeteo_air_quality():
                 "us_aqi,pm2_5,pm10,nitrogen_dioxide,"
                 "ozone,sulphur_dioxide,carbon_monoxide"
             ),
-            "past_days": 1,
+            "past_days": past_days,
             "forecast_days": 1,
             "timezone": config.TIMEZONE,
         },

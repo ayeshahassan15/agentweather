@@ -8,12 +8,41 @@ from fetch_data import (
 )
 
 
-def get_raw_table():
+OW_WEATHER_COLUMNS = ["ow_temperature", "ow_humidity", "ow_wind_speed",
+                      "ow_wind_direction", "ow_rain_mm"]
+OW_POLLUTION_COLUMNS = ["ow_aqi_level", "ow_pm2_5", "ow_pm10", "ow_no2",
+                        "ow_o3", "ow_so2", "ow_co"]
+
+
+def _optional(fetch, columns):
+    """OpenWeather is only our second source. If it is down, we continue without it
+    and leave its columns empty, so one failing API cannot stop the pipeline."""
+    try:
+        return fetch()
+    except Exception as e:
+        # print only the error type: the full message can contain the API key
+        print(f"OpenWeather call failed ({type(e).__name__}), its columns stay empty")
+        empty = pd.DataFrame(columns=["time"] + columns, dtype=float)
+        empty["time"] = pd.to_datetime(empty["time"])
+        return empty
+
+
+def get_raw_table(past_days=1):
     """Fetch all four sources and join them as they are (no averaging, no filling)."""
-    om_weather = fetch_openmeteo_weather()
-    om_air = fetch_openmeteo_air_quality()
-    ow_weather = fetch_openweather_weather()
-    ow_pollution = fetch_openweather_pollution()
+    now = pd.Timestamp.now(tz=config.TIMEZONE).tz_localize(None).floor("h")
+
+    om_weather = fetch_openmeteo_weather(past_days)
+    om_air = fetch_openmeteo_air_quality(past_days)
+    ow_weather = _optional(fetch_openweather_weather, OW_WEATHER_COLUMNS)
+
+    if past_days > 3:
+        # We are catching up after a break: OpenWeather pollution has a free history
+        from backfill import fetch_history_pollution
+        start = (now - pd.Timedelta(days=past_days)).strftime("%Y-%m-%d")
+        end = now.strftime("%Y-%m-%d")
+        ow_pollution = _optional(lambda: fetch_history_pollution(start, end), OW_POLLUTION_COLUMNS)
+    else:
+        ow_pollution = _optional(fetch_openweather_pollution, OW_POLLUTION_COLUMNS)
 
     # Join the tables side by side, matching rows that have the same time
     table = om_weather.merge(om_air, on="time", how="outer")
@@ -22,9 +51,7 @@ def get_raw_table():
 
     # Open-Meteo also lists hours that have not happened yet (predictions).
     # Keep only hours up to now.
-    now = pd.Timestamp.now(tz=config.TIMEZONE).tz_localize(None).floor("h")
-    table = table[table["time"] <= now].copy()
-    return table
+    return table[table["time"] <= now].copy()
 
 
 def fuse_sources(raw=None):
