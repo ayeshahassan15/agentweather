@@ -1,1 +1,70 @@
-# agentweather
+# AgentWeather ⛅
+
+24-hour forecasts of air quality and weather for **Karachi**, made by an automatic machine learning
+system with four AI agents. Built for the 10Pearls SHINE internship (Cohort 10, Data Sciences).
+
+**Dashboard:** _link will be added after deployment_ · **Report:** [REPORT.md](REPORT.md)
+
+It forecasts six metrics: AQI, temperature, precipitation (mm and chance of rain), humidity,
+UV index, and wind (speed and direction).
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Open-Meteo<br>OpenWeather] -->|every hour| B[Feature pipeline]
+    B --> C[(Hopsworks<br>Feature Store)]
+    C -->|every day| D[Training:<br>5 models compete]
+    D --> E[(Hopsworks<br>Model Registry)]
+    C --> F
+    E --> F
+    subgraph F [LangGraph, every hour]
+        direction LR
+        G[Forecast] --> H[Alert] --> I[Weather Report] --> J[Drift]
+    end
+    F -->|forecasts and logs| C
+    J -->|drift found| D
+    C --> K[Streamlit dashboard]
+```
+
+| Folder | What is inside |
+|---|---|
+| `feature_pipeline/` | Fetch, fuse, fill gaps, build features, backfill, targets, `store.py` (all table reads and writes) |
+| `training_pipeline/` | Naive, Ridge, Random Forest, SARIMAX, LSTM, scoring, SHAP, Model Registry |
+| `agents/` | Forecast, Alert, Weather Report and Drift agents in one LangGraph graph (`graph.py`) |
+| `dashboard/` | Streamlit app |
+| `notebooks/` | EDA |
+| `tests/` | Tests of the whole system on made-up data, with no internet or keys needed |
+| `.github/workflows/` | `hourly.yml` (features and agents), `train.yml` (daily, and when drift is found) |
+
+## Run it yourself (Windows PowerShell)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Create a file named `.env` (never commit it):
+
+```
+HOPSWORKS_API_KEY=...
+OPENWEATHER_API_KEY=...
+GROQ_API_KEY=...
+```
+
+```powershell
+python feature_pipeline\run_feature_pipeline.py   # new data and features
+python training_pipeline\train.py                 # train, compare, register
+python agents\run_agents.py                       # the four agents
+streamlit run dashboard\app.py                    # dashboard
+python -m pytest tests                            # tests (about 3 minutes)
+```
+
+On GitHub, the same three keys are saved under **Settings → Secrets and variables → Actions**.
+The dashboard only needs `HOPSWORKS_API_KEY`.
+
+## Tables in the Feature Store
+
+`raw_observations`, `weather_features`, `weather_targets`, `forecast_ledger`, `alerts`, `weather_reports`,
+`drift_log`, `agent_call_log`, `agent_failure_log`, `agent_decision_log`, `model_scores`, `model_explanations`
