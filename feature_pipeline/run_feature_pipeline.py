@@ -14,7 +14,7 @@ import config
 from features import add_features
 from fuse import fuse_sources, get_raw_table
 from impute import impute
-from store import read_table, save_table
+from store import read_table, save_table, wait_for_jobs
 from targets import TARGET_SOURCES, make_targets
 
 WARM_UP_HOURS = 24   # rows needed before the 24h average is complete
@@ -60,6 +60,7 @@ def run():
     save_table("raw_observations", raw[raw["time"].isin(new["time"])])
     save_table("weather_targets", new_targets)
     save_table("weather_features", new, wait=True)
+    wait_for_jobs()
 
 
 if __name__ == "__main__":

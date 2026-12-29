@@ -10,7 +10,7 @@ from evaluate import score
 from explain import explain
 from predict import predict
 from registry import get_registry, load_current, register_model
-from store import save_table
+from store import save_table, wait_for_jobs
 
 TOP_FEATURES = 10
 
@@ -80,6 +80,7 @@ def run():
         table["time"] = now
         table["explanation_id"] = day + "-" + table["metric"] + "-" + table["feature"]
         save_table("model_explanations", table)
+    wait_for_jobs()
 
 
 if __name__ == "__main__":

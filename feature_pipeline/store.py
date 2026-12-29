@@ -114,17 +114,43 @@ def save_table(name, df, wait=False):
     print(f"{name}: saved {len(df)} rows")
 
 
-def wait_for_jobs(minutes=12):
+def _error_tail(execution, lines=15):
+    """The last lines of a failed job's log, so we can see the reason on GitHub."""
+    try:
+        _, path = execution.download_logs()
+        with open(path, encoding="utf8", errors="replace") as f:
+            return "".join(f.readlines()[-lines:])
+    except Exception as e:
+        return f"(no log: {type(e).__name__})"
+
+
+def wait_for_jobs(minutes=15, retries=2):
     """Wait until Hopsworks has finished writing everything we saved.
-    The jobs run at the same time, so this takes as long as the slowest one."""
+    The jobs run at the same time, so this takes as long as the slowest one.
+    A job can fail when the free plan is busy. Our rows are still safe in the Hopsworks
+    queue then, so we start the same job again. Returns the tables that did not finish."""
     deadline = time.time() + minutes * 60
+    tries, lost = {}, []
     while _jobs and time.time() < deadline:
         for name, job in list(_jobs.items()):
-            state = job.get_final_state()
-            if state != "UNDEFINED":   # UNDEFINED means: still running
-                print(f"{name}: writing job {state}")
+            execution = job.get_executions()[0]   # the newest one
+            state = execution.final_status
+            if state == "UNDEFINED":              # still running
+                continue
+            print(f"{name}: writing job {state}")
+            if state in ("SUCCEEDED", "FINISHED"):
                 del _jobs[name]
+                continue
+            print(_error_tail(execution))
+            tries[name] = tries.get(name, 0) + 1
+            if tries[name] > retries:
+                lost.append(name)
+                del _jobs[name]
+            else:
+                job.run(args=execution.args, await_termination=False)
         if _jobs:
             time.sleep(15)
-    if _jobs:
-        print("still writing after", minutes, "minutes:", ", ".join(_jobs))
+    lost += list(_jobs)
+    if lost:
+        print("WARNING, not written yet:", ", ".join(lost))
+    return lost

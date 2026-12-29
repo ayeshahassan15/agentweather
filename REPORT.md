@@ -67,7 +67,25 @@ Validation results at the end of November 2026 (R²):
 | UV index | Naive | best of all |
 | Humidity, wind direction | Ridge | wind direction error about 30° |
 
-**[TO FILL]** Final table with RMSE, MAE and R² of every model (dashboard, Models page).
+First live training run, 29 December 2026 (validation: the 30 days up to 28 December). RMSE of every model:
+
+| Metric | Naive | Ridge | Random Forest | SARIMAX | LSTM | Winner (MAE, R²) |
+|---|---|---|---|---|---|---|
+| AQI | 25.97 | **18.36** | 20.73 | 23.45 | 19.70 | Ridge (13.95, 0.529) |
+| Temperature (°C) | **1.560** | 1.594 | 1.565 | 1.767 | 2.235 | Naive (1.164, 0.870) |
+| Rain (mm) | 0.022 | 0.019 | 0.044 | **0.017** | 0.023 | SARIMAX (0.008, -0.07) |
+| Chance of rain (%) | 6.30 | **4.57** | 5.26 | 5.01 | 4.59 | Ridge (1.36, -0.04) |
+| Humidity (%) | 15.40 | **14.61** | 15.65 | 15.43 | 15.71 | Ridge (11.58, 0.566) |
+| UV index | **0.152** | 0.156 | 0.172 | 0.164 | 0.512 | Naive (0.036, 0.992) |
+| Wind speed (m/s) | 0.932 | 0.843 | 0.770 | 0.810 | **0.768** | LSTM (0.594, 0.077) |
+| Wind direction (°) | 63.3 | 60.4 | 58.0 | not used | **57.0** | LSTM (41.9, no R²) |
+
+- The winners changed between November and December. This is why training runs every day.
+- An R² near 0 for rain means the model is no better than always saying the average. December was almost dry, so
+  there was nearly nothing to learn from or to test on.
+- R² is not reported for wind direction, because it has no clear meaning for an angle.
+
+**[TO FILL]** Replace this table with the final run before submission (dashboard, Models page).
 
 **Limitations:** there is only one year of data, so each season appears once. The LSTM uses the validation period for
 early stopping, so its score can be slightly too good.
@@ -93,6 +111,11 @@ One LangGraph graph with four agent nodes. Between runs, the state lives in the 
 
 ### Agent performance
 
+First live run, 29 December 2026: both LLM calls worked (typical time 0.5 s), one alert was written (very dry air,
+14% humidity), and the Drift Agent found data drift in humidity (0.58, threshold 0.40) and temperature (just above
+0.35). It opened a GitHub issue and started an extra training run by itself. That run kept all current models,
+because no new model was better.
+
 **[TO FILL]** after at least one week of running:
 
 | Question | Result |
@@ -117,7 +140,10 @@ One LangGraph graph with four agent nodes. Between runs, the state lives in the 
 | LSTM overfitted after epoch 2 | Early stopping, best weights kept |
 | SARIMAX limits taken from the training data hurt temperature (RMSE 1.405) | Only physical limits (RMSE 1.301) |
 | Two older Groq models were shut down in August 2026 | `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` as backup |
-| **[TO FILL]** problems found while running live | |
+| Two of six writing jobs failed inside Hopsworks when many ran at once | Failed jobs are started again automatically, up to two times |
+| The LLM gave a wrong time for the lowest humidity | Our facts now include the time of both the lowest and the highest value |
+| OpenWeather history did not answer in time for the December gap | The pipeline continued with Open-Meteo, as planned |
+| **[TO FILL]** more problems found while running live | |
 
 ## 8. Links
 

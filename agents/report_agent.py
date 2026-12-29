@@ -31,8 +31,8 @@ def build_facts(forecasts, hazards):
         if metric in f:
             name, unit = common.METRICS[metric]
             low, high = f[metric].min(), f[metric].max()
-            facts.append(f"{name}: {low:.0f} to {high:.0f}{unit}, highest around "
-                         f"{common.clock(f[metric].idxmax())}")
+            facts.append(f"{name}: lowest {low:.0f}{unit} around {common.clock(f[metric].idxmin())}, "
+                         f"highest {high:.0f}{unit} around {common.clock(f[metric].idxmax())}")
     if "wind_direction" in f:
         rad = np.radians(f["wind_direction"].dropna())   # average on a circle
         mean = np.degrees(np.arctan2(np.sin(rad).mean(), np.cos(rad).mean()))
@@ -56,7 +56,7 @@ def run(state):
         "Write one report for the next 24 hours in 90 to 150 words. The first line is a short headline, "
         "then an empty line, then 2 short paragraphs. Friendly, clear, simple English. No markdown and no lists.\n"
         "Cover temperature, air quality, rain, humidity, UV and wind, and mention every alert.\n"
-        "Use only these facts. Do not add any other numbers.\n\nFACTS:\n- " + "\n- ".join(facts)
+        "Use only these facts. Do not add any other numbers. Say when something happens only if a fact gives the time.\n\nFACTS:\n- " + "\n- ".join(facts)
     )
 
     def check(text):
