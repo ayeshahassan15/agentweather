@@ -17,7 +17,7 @@ const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-we
 const BLUE = "#1c74a8", GREY = "#68707f", PALE = "#c3ced7", RED = "#c8372d";
 const INK = "#191e23", MUTED = "#5c676f", GRID = "#e1e7eb", AXIS = "#8a93a3", CLEAR = "rgba(0,0,0,0)";
 const PARTS = ["Night", "Morning", "Afternoon", "Evening"];   // 6 hours each, from midnight
-const PAGES = { forecast: ["Forecast", forecastPage, "The next 24 hours"], agents: ["Alerts and agents", agentsPage, "Warnings, advice, decisions"],
+const PAGES = { forecast: ["Forecast", forecastPage, "The next 24 hours"], agents: ["Agent activity", agentsPage, "Warnings, advice, decisions"],
   monitoring: ["Drift and failures", monitoringPage, "Is anything going wrong?"], models: ["Models", modelsPage, "Which one predicts best"],
   data: ["Explore the data", dataPage, "A year of Karachi weather"], how: ["How it works", howPage, "Every part, step by step"] };
 const MEANING = {   // one line under the big chart
@@ -208,7 +208,7 @@ const alertCard = a => tile(el("div", { className: "alert" }, pill(a.level), tex
     ["Outdoor workers", a.outdoor_workers]].map(([t, body]) => el("div", {}, text("h4", t), text("p", body))))));
 
 function agentsPage() {
-  page.append(banner("Alerts and agents", "Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.", "Made by the Alert Agent, every hour."));
+  page.append(banner("Agent activity", "Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.", "Made by the Alert Agent, every hour."));
   const active = alertsNow(), past = D.alerts.filter(a => !active.includes(a));
   page.append(...(active.length ? active.map(alertCard) : [tile(text("p", "No active alerts right now."))]));
   if (past.length) page.append(tile(el("details", {}, text("summary", `Past alerts (${past.length})`),
@@ -306,7 +306,7 @@ function howPage() {
   const newest = (rows, column) => rows.map(r => r[column]).sort().at(-1), agent = a => newest(D.decisions.filter(d => d.agent === a), "time");
   const steps = [["Data collection", D.latest, 3, "Gets the newest weather and air quality from Open-Meteo and OpenWeather, fills gaps and calculates features.", "Every hour. Code: feature_pipeline. See it on: Explore the data"],
     ["Forecast Agent", agent("forecast"), 3, "Takes the best model of each measure and forecasts the next 24 hours.", "Every hour. Code: agents/forecast_agent.py. See it on: Forecast"],
-    ["Alert Agent", agent("alert"), 3, "Checks the forecasts for danger with fixed rules and writes advice.", "Every hour. Code: agents/alert_agent.py. See it on: Alerts and agents"],
+    ["Alert Agent", agent("alert"), 3, "Checks the forecasts for danger with fixed rules and writes advice.", "Every hour. Code: agents/alert_agent.py. See it on: Agent activity"],
     ["Weather Report Agent", newest(D.report, "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.", "Every day and after a new alert. Code: agents/report_agent.py. See it on: Forecast"],
     ["Drift Agent", newest(D.drift, "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.", "Every day. Code: agents/drift_agent.py. See it on: Drift and failures"],
     ["Model training", newest(D.scores, "time"), 27, "Trains Ridge, Random forest, SARIMAX and LSTM, compares them with yesterday's value and keeps the best.", "Every day and after drift. Code: training_pipeline. See it on: Models"]];

@@ -243,7 +243,7 @@ def page_forecast():
 
 
 def page_agents():
-    page_top("Alerts and agents", "Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.",
+    page_top("Agent activity", "Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.",
              "Made by the Alert Agent, every hour.")
     alerts, decisions = table("alerts"), table("decisions")
     current = is_active(alerts) if len(alerts) else pd.Series(dtype=bool)
@@ -425,7 +425,7 @@ def page_how():
             ("Forecast Agent", agent("forecast"), 3, "Takes the best model of each measure and forecasts the next 24 hours.",
              "Every hour. Code: agents/forecast_agent.py. See it on: Forecast"),
             ("Alert Agent", agent("alert"), 3, "Checks the forecasts for danger with fixed rules and writes advice.",
-             "Every hour. Code: agents/alert_agent.py. See it on: Alerts and agents"),
+             "Every hour. Code: agents/alert_agent.py. See it on: Agent activity"),
             ("Weather Report Agent", newest("report", "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.",
              "Every day and after a new alert. Code: agents/report_agent.py. See it on: Forecast"),
             ("Drift Agent", newest("drift", "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.",
@@ -451,7 +451,7 @@ late = " late" if now() - latest > pd.Timedelta(hours=3) else ""
 st.sidebar.html(look.html(f'<p class="state{late}">Data from {look.when(latest)}</p><p>Weather data from Open-Meteo and OpenWeather. Times are Karachi time.</p>'))
 st.navigation([
     st.Page(page_forecast, title="Forecast", default=True),
-    st.Page(page_agents, title="Alerts and agents", url_path="agents"),
+    st.Page(page_agents, title="Agent activity", url_path="agents"),
     st.Page(page_monitoring, title="Drift and failures", url_path="monitoring"),
     st.Page(page_models, title="Models", url_path="models"),
     st.Page(page_data, title="Explore the data", url_path="data"),
