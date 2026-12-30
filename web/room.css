@@ -1,0 +1,58 @@
+/* The first page: panels at both sides, the map of Karachi in the middle. Used by the website and by Streamlit. */
+.room { container-type: inline-size; color: #f1f5fb; font: 500 14px/1.4 "Red Hat Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; background: #0a1019; overflow: clip; }
+.room *, .room *::before { box-sizing: border-box; } .room [hidden] { display: none !important; }
+.room h2, .room h3, .room p { margin: 0; padding: 0; color: inherit; font-family: inherit; letter-spacing: 0; } .room button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.room button:focus-visible, .room a:focus-visible { outline: 2px solid #8fd0ff; outline-offset: 2px; }
+.floor { display: grid; grid-template-columns: 292px minmax(0, 1fr) 314px; min-height: 100vh; min-height: 100dvh; }
+.panel { background: linear-gradient(180deg, #0a1019, #080d16); padding: 18px 14px; display: flex; flex-direction: column; gap: 9px; z-index: 1; transition: transform 1.1s cubic-bezier(.2, .8, .2, 1), opacity 1.1s; }
+.before .left { transform: translateX(-60px); opacity: 0; } .before .right { transform: translateX(60px); opacity: 0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 3px; } .room .head h2 { font-size: 17px; font-weight: 600; } .head span { color: #93a2ba; font-size: 12.5px; }
+.card { background: #111926; border-radius: 8px; padding: 13px 14px; } .room .card h3 { margin-bottom: 8px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.card p { color: #93a2ba; font-size: 12.5px; } .rings ~ p { margin-top: 7px !important; }
+.glow { margin: 0 -4px; border-radius: 6px; padding: 7px 0; text-align: center; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; color: #2fe3a9; background: radial-gradient(90px 34px at 15% 50%, #3a6bd06e, transparent), radial-gradient(90px 34px at 87% 50%, #1fae846e, transparent), #0b121d; }
+.glow small { font-size: 15px; color: #d7e0ee; margin-left: 4px; letter-spacing: 0; }
+.pair { display: flex; justify-content: space-between; margin-top: 10px; color: #93a2ba; font-size: 13px; } .pair b { color: #fff; font-size: 15px; font-weight: 700; margin-left: 5px; }
+.aqi { font-size: 24px; line-height: 1; margin-right: 8px; } .scale { height: 6px; border-radius: 9px; position: relative; margin: 14px 0 8px; background: linear-gradient(90deg, #43c46b 0 24%, #efcc42 26% 49%, #f3933f 51% 74%, #e4504b 76%); }
+.scale i { position: absolute; top: -6px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 5px solid; transform: translateX(-50%); }
+.rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .rings div { background: #0b121d; border-radius: 7px; text-align: center; padding: 9px 0 7px; font-size: 12.5px; color: #d7e0ee; } .rings svg { display: block; margin: 5px auto 0; } .rings text { font-size: 17px; font-weight: 700; }
+.arc { display: block; width: 100%; } .arc text { text-anchor: middle; font-size: 12.5px; fill: #b9c5d8; } .arc .big { font-size: 24px; font-weight: 700; fill: revert-layer; }
+.model b { font-size: 20px; color: #fff; line-height: 1.3; } .model p { margin-top: 3px; }
+
+.stage { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 600px; max-height: 1200px; overflow: hidden; background: #0b152d; }
+.map { position: absolute; background-size: 100% 100%; filter: brightness(.82) saturate(.85); transform-origin: 52% 54%; transition: transform 2s cubic-bezier(.2, .8, .2, 1); } .before .map { transform: perspective(900px) rotateX(24deg) scale(1.3); }
+.stage canvas, .marks { position: absolute; inset: 0; width: 100%; height: 100%; } .stage canvas { pointer-events: none; } .marks { touch-action: pan-y; }
+.marks text { text-anchor: middle; fill: #fff; } .link { stroke-width: 1.6; stroke-dasharray: 3 6; stroke-opacity: .8; fill: none; animation: room-link 2.4s linear infinite; }
+.wave { fill: none; stroke: #5f9dfb; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: room-wave 4.5s linear infinite; }
+.spike ellipse { fill: #0a1120; stroke: #5f9dfb; stroke-width: 2; transition: stroke .3s; } .spike path { fill: url(#aw-spike); transform: scaleY(0); transition: transform .7s cubic-bezier(.2, .9, .25, 1); }
+.spike > g { opacity: 0; transition: transform .7s cubic-bezier(.2, .9, .25, 1), opacity .25s; } .spike rect { fill: #0a1120e0; }
+.here ellipse { stroke: #f4b740; } .here path { fill: url(#aw-here); } .here rect { fill: #f4b740; } .here > g text { fill: #10151f; }
+.news, .compass { position: absolute; top: 18px; background: #1a2437f0; border-radius: 9px; transition: opacity 1s .5s, transform 1s .5s; pointer-events: none; } .before .news, .before .compass { opacity: 0; transform: translateY(-14px); }
+.news { left: 20px; width: min(372px, 100% - 206px); padding: 14px 16px; font-size: 13.5px; color: #cfd9e8; } .news b { display: block; font-size: 16px; line-height: 1.3; color: #fff; margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .chips span { background: #0b121d; border-radius: 5px; padding: 4px 9px; font-size: 12.5px; color: #fff; } .chips .on { background: #f4b740; color: #231800; font-weight: 700; }
+.compass { right: 18px; width: 146px; padding: 10px 0 9px; text-align: center; font-size: 13px; } .compass svg { display: block; margin: 4px auto; } .compass text { text-anchor: middle; font-size: 11px; fill: #a9b6cb; } .needle { transform-origin: 48px 48px; transition: transform .5s; }
+.room .caption { position: absolute; left: 12px; right: 12px; bottom: 78px; text-align: center; font-size: 13px; color: #c3cee0; pointer-events: none; } .caption b { color: #fff; }
+.room .time { position: absolute; left: 20px; right: 20px; bottom: 24px; display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); background: #0a1120e8; border-radius: 8px; padding: 5px; }
+.room .time button { text-align: center; padding: 8px 0; font-size: 12.5px; border-radius: 5px; color: #b1bdd1; white-space: nowrap; transition: background .2s, color .2s; } .room .time button:hover { color: #fff; }
+.room .time [aria-pressed=true] { background: linear-gradient(180deg, #1f8b73, #17606b); color: #fff; font-weight: 700; box-shadow: 0 0 20px #2fe3a966; } .room .time .play { color: #2fe3a9; } .play svg { display: block; margin: auto; } .play.on { background: #17343a; } .room .time .long { font-size: 11px; letter-spacing: -.02em; }
+.room .small .time { grid-template-columns: 30px repeat(24, minmax(0, 1fr)); } .room .small .time button { padding: 10px 0; } .room .small .time .minor { font-size: 0; } .room .small .time .minor::before { content: ""; display: block; width: 3px; height: 3px; border-radius: 50%; background: #6c7c96; margin: 8px auto; }
+.room .small .time button:not(.minor):not(.play) { font-size: 11px; display: flex; justify-content: center; } .small .minor[aria-pressed=true]::before { background: #fff; }
+.credit { position: absolute; right: 20px; bottom: 5px; font-size: 10.5px; color: #8595af; text-decoration: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; } .room .tiles button { background: #111926; border-radius: 7px; border: 1px solid transparent; padding: 8px 0 7px; font-size: 11px; line-height: 1.2; color: #c3cee0; transition: .35s; } .tiles svg { display: block; margin: 0 auto 6px; }
+.room .tiles button:hover { background: #172233; } .room .tiles [aria-pressed=true] { background: radial-gradient(60px 50px at 50% 38%, #2fe3a94a, #13283a); border-color: #2fe3a9; color: #fff; box-shadow: 0 0 22px -4px #2fe3a988; }
+.room table { width: 100%; border-collapse: collapse; margin: 6px 0 0; font-size: 14px; } .room th { font-size: 12.5px; font-weight: 500; color: #93a2ba; text-align: right; padding: 0 4px 7px; white-space: nowrap; border: 0; } .room td { padding: 7px 4px; text-align: right; font-weight: 600; border: 0; border-top: 1px solid #1a2534; color: #f1f5fb; }
+.room th:first-child, .room td:first-child { text-align: left; font-weight: 500; } .room td:last-child { color: #2fe3a9; } .room td i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 9px; } .room td small { color: #93a2ba; font-size: 13px; } .room tbody tr { cursor: pointer; } .room tr.on td { background: #12232f; }
+.range { margin: 8px 4px 2px; font-size: 13px; } .range b { font-weight: 600; } .bar { height: 5px; border-radius: 5px; margin: 13px 7px 9px; background: linear-gradient(90deg, #5f9dfb, #f4b740); position: relative; } .bar i { position: absolute; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 0 16px #fff; transform: translateX(-50%); transition: left .3s; } .ends { display: flex; justify-content: space-between; color: #93a2ba; }
+.both { padding: 11px 12px 6px; } .legend { display: flex; justify-content: space-between; font-size: 13px; color: #93a2ba; } .legend b { color: #fff; font-weight: 600; } .legend i { font-style: normal; } .plot svg { display: block; width: 100%; } .plot text { font-size: 11.5px; fill: #93a2ba; }
+.room .report { margin-top: auto; border-radius: 7px; padding: 13px; font-weight: 600; font-size: 14.5px; color: #fff; background: linear-gradient(90deg, #17634f, #28708a); transition: filter .25s; } .room .report:hover { filter: brightness(1.15); }
+@keyframes room-wave { from { transform: scale(.1); opacity: .7; } to { transform: scale(1); opacity: 0; } } @keyframes room-link { to { stroke-dashoffset: -36; } }
+
+/* A narrow window: the map first, the panels under it */
+@container (max-width: 1000px) {
+  .floor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stage { grid-column: 1 / 3; grid-row: 1; position: relative; height: 760px; max-height: 92vh; }
+}
+@container (max-width: 640px) {
+  .floor { grid-template-columns: minmax(0, 1fr); } .left { order: 3; } .stage { grid-column: 1; height: 660px; min-height: 560px; } .compass { display: none; } .news { left: 12px; right: 12px; top: 12px; width: auto; padding: 12px 14px; }
+  .room .time { left: 8px; right: 8px; } .caption span { display: none; } .panel { padding: 16px 12px; } .arc { max-width: 320px; margin: auto; } .plot svg { max-height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) { .room * { animation: none !important; transition: none !important; } }

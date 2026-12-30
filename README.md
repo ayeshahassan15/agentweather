@@ -34,7 +34,7 @@ flowchart LR
 | `training_pipeline/` | Naive, Ridge, Random Forest, SARIMAX, LSTM, scoring, SHAP, Model Registry |
 | `agents/` | Forecast, Alert, Weather Report and Drift agents in one LangGraph graph (`graph.py`) |
 | `dashboard/` | Streamlit app, and `export_web.py`, which writes the data file for the website |
-| `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys. `look.css` gives both dashboards the same look, `chart.js` draws the moving line charts |
+| `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys. `room.js` draws the first page (the map of Karachi) and `look.css` gives the look of the other pages. Both dashboards use them. The map is made from OpenStreetMap data (Overture Maps, ODbL licence) |
 | `notebooks/` | EDA |
 | `tests/` | Tests of the whole system on made-up data, with no internet or keys needed |
 | `.github/workflows/` | `hourly.yml` (features and agents), `timer.yml` (starts the hourly run on time), `train.yml` (daily, and when drift is found), `check.yml` (shows what is stored in Hopsworks and how well the agents work) |

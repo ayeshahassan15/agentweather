@@ -1,6 +1,6 @@
 // The web dashboard. It downloads one JSON file that GitHub Actions makes every hour.
 // All text from the data goes in with textContent, so nothing in it can run as code.
-import { lineChart, sparkline, clock } from "./chart.js";
+import { room } from "./room.js";
 const DATA_URL = "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json";
 
 const METRICS = {
@@ -13,20 +13,18 @@ const LEVELS = ["advisory", "warning", "severe"];
 const MODELS = { naive: "Yesterday's value", ridge: "Ridge", random_forest: "Random forest", sarimax: "SARIMAX", lstm: "LSTM" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-// blue = forecast (or the best), grey = measured, pale grey = everything else, red = drift
-const BLUE = "#1c74a8", GREY = "#68707f", PALE = "#c3ced7", RED = "#c8372d";
-const INK = "#191e23", MUTED = "#5c676f", GRID = "#e1e7eb", AXIS = "#8a93a3", CLEAR = "rgba(0,0,0,0)";
-const PARTS = ["Night", "Morning", "Afternoon", "Evening"];   // 6 hours each, from midnight
-const PAGES = { forecast: ["Forecast", forecastPage, "The next 24 hours"], agents: ["Agent activity", agentsPage, "Warnings, advice, decisions"],
-  monitoring: ["Drift and failures", monitoringPage, "Is anything going wrong?"], models: ["Models", modelsPage, "Which one predicts best"],
-  data: ["Explore the data", dataPage, "A year of Karachi weather"], how: ["How it works", howPage, "Every part, step by step"] };
-const MEANING = {   // one line under the big chart
-  temperature: "The air temperature, 2 metres above the ground.", us_aqi: "A score for dirty air. Up to 50 is good. Above 100 is unhealthy for sensitive people.",
-  precipitation: "How much rain falls in each hour.", precipitation_probability: "How likely it is to rain in each hour.",
-  humidity: "How much water is in the air. Below 30% feels dry.", uv_index: "How strong the sun is on your skin. From 3, use sun protection.",
-  wind_speed: "How fast the wind blows. 10 m/s is 36 km/h.", wind_direction: "Where the wind comes from. Each dot is one hour.",
+// teal = forecast (or the best), blue = measured, slate = everything else, red = drift
+const TEAL = "#2fe3a9", BLUE = "#5f9dfb", PALE = "#3a4b64", RED = "#ff6b63";
+const INK = "#f1f5fb", MUTED = "#a3b1c7", GRID = "#1f2b3b", AXIS = "#33435a", CLEAR = "rgba(0,0,0,0)";
+const PAGES = {   // name, function, icon
+  forecast: ["Forecast", forecastPage, "M3 17l5-6 4 4 8-10"],
+  agents: ["Agent activity", agentsPage, "M12 3v4M5 8h14v11H5zM9 13v1M15 13v1"],
+  monitoring: ["Drift and failures", monitoringPage, "M12 4l9 16H3zM12 10v5M12 17v.5"],
+  models: ["Models", modelsPage, "M4 19V9M10 19V4M16 19v-7M21 19H2"],
+  data: ["Explore the data", dataPage, "M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5"],
+  how: ["How it works", howPage, "M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v.5"],
 };
-let D, chosen = "temperature", detail = "us_aqi", agent = "all";
+let D, chosen = "temperature", agent = "all", leave = null;   // leave: stops the moving parts of the first page
 
 // ---------- small helpers ----------
 const page = document.getElementById("page");
@@ -57,23 +55,8 @@ function table(rows, columns) {   // columns: [[key, title, kind]], kind: num, t
     el("thead", {}, el("tr", {}, ...columns.map(([, t, k]) => text("th", t, k)))),
     el("tbody", {}, ...rows.map(r => el("tr", {}, ...columns.map(([key, , k]) => text("td", show(r[key], k), k)))))));
 }
-function compass(angles) {
-  const sum = f => angles.reduce((a, b) => a + f(b * Math.PI / 180), 0);
-  return COMPASS[Math.round((Math.atan2(sum(Math.sin), sum(Math.cos)) * 180 / Math.PI + 360) % 360 / 45) % 8];
-}
-// The official US EPA word for an air quality number
-const airWord = v => [[50, "good"], [100, "moderate"], [150, "unhealthy for sensitive groups"], [200, "unhealthy"], [300, "very unhealthy"], [9999, "hazardous"]]
-  .find(([limit]) => Math.round(v) <= limit)[1];
-// The weather of the next hours in a few words, for the banner
-function outlook(current, future, rain) {
-  const sky = rain >= .1 ? `${rain.toFixed(1)} mm of rain expected` : "Dry";
-  const next = [[Math.min(...future.y), "falling"], [Math.max(...future.y), "rising"]].filter(([v]) => Math.abs(v - current) >= 2)
-    .map(([v, word]) => [future.x[future.y.indexOf(v)], word, v]).sort((a, b) => a[0] < b[0] ? -1 : 1)[0];
-  return next ? `${sky}, ${next[1]} to ${next[2].toFixed(0)}°C by ${next[0].slice(11)}` : sky + ", temperature stays about the same";
-}
-// The dark top of a page
+// The top of a page
 const banner = (title, t, who) => el("section", { className: "banner" }, text("h1", title), el("p", {}, t, who ? " " : "", who ? text("b", who) : null));
-const section = (title, t) => el("div", { className: "section" }, text("h2", title), text("p", t));
 const made = (t, who) => el("p", { className: "made" }, t + " ", text("b", who));
 
 // ---------- charts ----------
@@ -81,8 +64,8 @@ function chart(title, traces, layout = {}, height = 260) {
   const box = el("div", { className: "chart", role: "img", ariaLabel: title });
   const { xaxis, yaxis, ...rest } = layout;
   requestAnimationFrame(() => Plotly.newPlot(box, traces, {
-    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#14181c", font: { color: "#fff" } },
-    font: { family: "Hanken Grotesk, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
+    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#1f2d42", bordercolor: "#33435a", font: { color: "#fff" } },
+    font: { family: "Red Hat Display, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
     xaxis: { showgrid: false, linecolor: AXIS, zeroline: false, automargin: true, fixedrange: true, ...xaxis },
     yaxis: { gridcolor: GRID, zeroline: false, automargin: true, fixedrange: true, nticks: 5, ...yaxis }, ...rest,
   }, { displayModeBar: false, responsive: true }));
@@ -93,11 +76,11 @@ function line(label, s, color) {
   return { x: s.x, y: s.y, name: label, mode: "lines", line: { width: 2.5, color }, hovertemplate: "%{y:.1f}" };
 }
 function bars(title, x, y, m) {
-  return tile(text("h2", title), chart(title, [{ type: "bar", x, y, marker: { color: BLUE, cornerradius: 3 }, hovertemplate: "%{y:.3~g}<extra></extra>" }],
+  return tile(text("h2", title), chart(title, [{ type: "bar", x, y, marker: { color: TEAL, cornerradius: 3 }, hovertemplate: "%{y:.3~g}<extra></extra>" }],
     { hovermode: "closest", yaxis: m ? suffix(m) : {} }));
 }
 function sideBars(title, names, x, layout = {}, extra = {}, height = 300) {
-  return chart(title, [{ type: "bar", orientation: "h", y: names, x, marker: { color: BLUE, cornerradius: 3 }, hovertemplate: "%{x:.3~g}<extra></extra>", ...extra }],
+  return chart(title, [{ type: "bar", orientation: "h", y: names, x, marker: { color: TEAL, cornerradius: 3 }, hovertemplate: "%{x:.3~g}<extra></extra>", ...extra }],
     { hovermode: "closest", ...layout, xaxis: { showgrid: true, gridcolor: GRID, linecolor: CLEAR, ...layout.xaxis },
       yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  ", tickfont: { color: INK, size: 14 } } }, height);
 }
@@ -109,96 +92,18 @@ function key(...items) {   // [[label, class of the line]]
 function forecastPage() {
   const ready = Object.keys(METRICS).filter(m => D.forecast[m] && D.forecast[m].y.length);
   if (!ready.includes("temperature")) return page.append(banner("Karachi", "There are no forecasts yet.", "They appear after the agents have run."));
-
-  const t = D.forecast.temperature, sum = m => D.forecast[m].y.reduce((a, b) => a + b, 0), now = m => D.past[m].y.at(-1);
-  const most = m => Math.max(...D.forecast[m].y), least = m => Math.min(...D.forecast[m].y), has = m => ready.includes(m);
-  const date = at(D.latest).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long" }) + ", " + at(D.latest).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
-  page.append(stage(date, t, [
-    ...(has("us_aqi") ? [[now("us_aqi").toFixed(0), "Air quality now", airWord(now("us_aqi"))]] : []),
-    ...(has("precipitation_probability") ? [[most("precipitation_probability").toFixed(0) + "%", "Highest chance of rain", "in the next 24 hours"]] : []),
-    ...(has("humidity") ? [[now("humidity").toFixed(0) + "%", "Humidity now", `${least("humidity").toFixed(0)} to ${most("humidity").toFixed(0)}% ahead`]] : []),
-  ], outlook(now("temperature"), t, has("precipitation") ? sum("precipitation") : 0)));
+  const box = el("div", { className: "edge" }), report = D.report[0], t = D.forecast.temperature, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  page.append(text("h1", "Karachi weather forecast for the next 24 hours", "hide"), box);
+  leave = room(box, D, { onReport: () => document.getElementById("report")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" }) });
 
   const worst = {};   // the worst alert of each measure
   for (const a of alertsNow()) if (!worst[a.metric] || LEVELS.indexOf(a.level) > LEVELS.indexOf(worst[a.metric].level)) worst[a.metric] = a;
   page.append(...Object.values(worst).map(alertCard));
-
-  const ahead24 = m => {   // the next 24 hours of one measure in a few words
-    const digits = m === "temperature" ? 0 : METRICS[m][2], after = m === "us_aqi" ? "" : ["%", "°C"].includes(unit(m)) ? unit(m) : " " + unit(m);
-    return (m === "wind_direction" ? compass(D.forecast[m].y) + " next" : m === "precipitation" ? sum(m).toFixed(1) + " mm in total"
-      : (["precipitation_probability", "uv_index"].includes(m) ? "up to " : least(m).toFixed(digits) + " to ") + most(m).toFixed(digits) + after).trim();
-  };
-  if (!ready.includes(detail)) detail = "temperature";
-  const head = el("div", { className: "charthead" }), plot = el("div", { className: "plotbox" }), big = lineChart(plot, { height: 380 });
-  const show = m => {   // the title and the chart of one measure
-    detail = m;
-    for (const b of list.children) b.setAttribute("aria-pressed", b.dataset.metric === m);
-    const use = D.in_use?.[m], error = m === "wind_direction" ? 0 : use?.error || 0;
-    head.replaceChildren(text("h3", name(m)), small(MEANING[m]));
-    const about = error < .1 ? error.toFixed(2) : error.toFixed(1), after = m === "us_aqi" ? " points" : unit(m) === "%" ? "%" : unit(m) ? " " + unit(m) : "";
-    foot.textContent = (error ? `The blue area shows the usual error of the forecast, about ${about}${after}. ` : "") + (MODELS[use?.model] ? `Model in use: ${MODELS[use.model]}.` : "");
-    big.show(series(m));
-  };
-  const list = el("div", { className: "measures" }, ...ready.map(m => {
-    const wind = m === "wind_direction", b = el("button", { type: "button", onclick: () => show(m) },
-      el("span", { className: "what" }, text("b", m === "us_aqi" ? "Air quality" : name(m)), text("span", ahead24(m))), sparkline(D.past[m], D.forecast[m], wind),
-      el("span", { className: "value" }, wind ? capital(compass([now(m)])) : now(m).toFixed(METRICS[m][2]), wind ? null : text("small", unit(m))));
-    b.dataset.metric = m;
-    return b;
-  })), foot = text("p", "", "small");
-  page.append(section("Every measure, hour by hour", "Choose a measure to see its chart. Under each name is the next 24 hours. Grey is what was measured, blue is the forecast."),
-    el("section", { className: "tile explorer" }, list, el("div", { className: "view" }, head, plot, foot)));
-  show(detail);
-
-  const calm = !Object.keys(worst).length, report = D.report[0], old = D.alerts[0];
-  page.append(el("div", { className: "wide" },
-    report ? el("article", { className: "tile story" }, text("h2", report.headline), ...report.body.split("\n").filter(p => p.trim()).map(p => text("p", p)),
-      small(`Written by the ${report.source === "llm" ? "Weather Report Agent" : "backup text"}, ${when(report.created_at)}`)) : null,
-    el("div", { className: "stack" }, dayParts(t, has),
-      calm ? tile(text("h3", "No active alerts"), text("p", "The Alert Agent checks every forecast, every hour." + (old ? ` The last alert was for ${name(old.metric).toLowerCase()}, ${when(old.starts_at)}.` : ""))) : null)),
-  tile(el("details", {}, text("summary", "Show the forecasts as a table"),
+  if (report) page.append(el("article", { className: "tile story", id: "report" }, text("h2", report.headline), el("div", { className: "text" }, ...report.body.split("\n").filter(p => p.trim()).map(p => text("p", p))),
+    small(`Written by the ${report.source === "llm" ? "Weather Report Agent" : "backup text"}, ${when(report.created_at)}`)));
+  page.append(tile(el("details", {}, text("summary", "Show the forecasts as a table"),
     table(t.x.map(x => ({ x, ...Object.fromEntries(ready.map(m => [m, D.forecast[m].y[D.forecast[m].x.indexOf(x)]?.toFixed(1)])) })),
       [["x", "Time", "time"], ...ready.map(m => [m, name(m), "num"])]))));
-}
-
-// The dark top of the forecast page: the temperature now, and its line. Moving over the line changes the big number.
-function stage(date, t, facts, words) {
-  const now = D.past.temperature.y.at(-1), value = text("span", ""), hour = text("div", "", "hour"), said = text("p", "", "said"), plot = el("div", { className: "plotbox" });
-  const read = p => {
-    value.textContent = (p ? p.value : now).toFixed(1);
-    hour.textContent = p ? `${clock(p.time)}, ${p.ahead ? "forecast" : "measured"}` : `${date}, ${D.latest.slice(11)}`;
-    said.textContent = p ? p.ahead ? "What the model expects at this hour" : "What was measured at this hour" : words;
-  };
-  read(null);
-  const line = lineChart(plot, { height: 270, extremes: true, onMove: read });
-  line.show(series("temperature", 2.2));
-  return el("section", { className: "banner stage" }, el("div", { className: "top" },
-    el("div", {}, text("h1", "Karachi Weather Forecast"), hour, el("div", { className: "degrees" }, value, text("sup", "°C")), said),
-    el("dl", { className: "facts" }, ...facts.map(([v, title, more]) => el("div", {}, text("dt", title), text("dd", v), text("span", more))))), plot);
-}
-
-// Everything the line chart needs to draw one measure. room: how much free space above and below the line.
-function series(m, room = 1) {
-  const past = D.past[m], ahead = D.forecast[m], u = unit(m) ? (unit(m) === "%" ? "" : " ") + unit(m) : "", angle = m === "wind_direction";
-  const error = angle ? 0 : D.in_use?.[m]?.error || 0, all = [...past.y, ...ahead.y], floor = m === "temperature" ? -Infinity : 0, ceiling = unit(m) === "%" ? 100 : Infinity;
-  const pad = Math.max(error, (Math.max(...all) - Math.min(...all)) * .12, m === "precipitation" ? .9 : .2) * room;
-  return { past, ahead, error, floor, ceiling, dots: angle, title: `${name(m)}, measured and forecast`,
-    low: angle ? 0 : m === "temperature" ? Math.min(...all) - pad : 0, high: angle ? 360 : Math.min(ceiling, Math.max(...all) + pad),
-    ticks: angle ? [0, 90, 180, 270, 360] : null, tick: v => angle ? ["N", "E", "S", "W", "N"][v / 90] : v + (m === "temperature" ? "°" : unit(m) === "%" ? "%" : ""),
-    format: v => angle ? COMPASS[Math.round(v / 45) % 8] : v.toFixed(METRICS[m][2]) + u };
-}
-
-// The next four parts of the day. Each bar goes from the lowest to the highest temperature of that part.
-function dayParts(t, has) {
-  const parts = new Map(), low = Math.min(...t.y), range = Math.max(...t.y) - low || 1;
-  for (const x of t.x) { const k = x.slice(0, 11) + Math.floor(x.slice(11, 13) / 6); parts.set(k, [...parts.get(k) || [], x]); }
-  return tile(text("h3", "The day in four parts"), el("div", { className: "parts" }, ...[...parts].filter(([, hours]) => hours.length >= 3).slice(0, 4).map(([k, hours]) => {
-    const y = m => hours.map(x => D.forecast[m].y[D.forecast[m].x.indexOf(x)]).filter(v => v !== undefined), min = Math.min(...y("temperature")), max = Math.max(...y("temperature"));
-    const bar = el("i"); bar.style.left = (min - low) / range * 100 + "%"; bar.style.width = Math.max(5, (max - min) / range * 100) + "%";
-    const more = [has("us_aqi") && `Air quality ${(y("us_aqi").reduce((a, b) => a + b, 0) / y("us_aqi").length).toFixed(0)}`, has("precipitation_probability") && `rain ${Math.max(...y("precipitation_probability")).toFixed(0)}%`];
-    return el("div", {}, el("div", {}, text("b", PARTS[k.at(-1)]), text("span", at(hours[0]).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long" }))),
-      el("div", { className: "span" }, text("span", min.toFixed(0) + "°"), el("div", { className: "track" }, bar), text("span", max.toFixed(0) + "°")), text("small", more.filter(Boolean).join(", ")));
-  })));
 }
 
 // An alert counts until the end of its last hour
@@ -275,7 +180,7 @@ function modelsPage() {
   const shap = D.shap.filter(s => s.metric === m).sort((a, b) => b.importance - a.importance);
   const two = el("div", { className: "two" }, tile(text("h2", `${scores[0].model} had the smallest error`),
     sideBars("RMSE per model", scores.map(s => s.model), scores.map(s => s.rmse), { xaxis: suffix(m) },
-      { marker: { color: scores.map((s, i) => i ? PALE : BLUE), cornerradius: 3 } }, 60 + 40 * scores.length),
+      { marker: { color: scores.map((s, i) => i ? PALE : TEAL), cornerradius: 3 } }, 60 + 40 * scores.length),
     table(scores, [["model", "Model"], ["rmse", "RMSE", "num"], ["mae", "MAE", "num"], ["r2", "R²", "num"]]),
     small("The bars show RMSE, the typical error: shorter is better. Yesterday's value means: the same value as 24 hours before." + (m === "wind_direction" ? " R² has no meaning for an angle." : ""))));
   if (shap.length) two.append(tile(text("h2", "What drives the forecast"),
@@ -285,18 +190,18 @@ function modelsPage() {
   const h = D.history[m];
   if (h && m !== "wind_direction") page.append(tile(text("h2", "Forecast against reality"),
     made("Each forecast here used only data from 24 hours before that hour. It fills up to 7 days as the system runs.", "Made from the Forecast Ledger."), key(["What happened"], ["Forecast", "ahead"]),
-    chart("Forecast against reality", [line("What happened", h.actual, GREY), line("Forecast", h.forecast, BLUE)], { yaxis: suffix(m) }, 320)));
+    chart("Forecast against reality", [line("What happened", h.actual, BLUE), line("Forecast", h.forecast, TEAL)], { yaxis: suffix(m) }, 320)));
 }
 
 function dataPage() {
   const first = at(D.first + "T00:00").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
   page.append(banner("Explore the data", `What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline."), metricPills(Object.keys(D.eda)));
   const e = D.eda[chosen], names = D.correlation.names.map(n => n === "pm2_5" ? "PM2.5" : name(n));
-  page.append(tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, BLUE)], { yaxis: suffix(chosen) }, 320)),
+  page.append(tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, TEAL)], { yaxis: suffix(chosen) }, 320)),
     el("div", { className: "thirds" }, bars("By hour of the day", e.hour.x, e.hour.y, chosen),
       bars("By month", e.month.x.map(i => MONTHS[i - 1]), e.month.y, chosen), bars("Hours at each value", e.values.x, e.values.y)),
     tile(text("h2", "Which values move together"), chart("Correlation", [{ type: "heatmap", x: names, y: names, z: D.correlation.z,
-      zmin: -1, zmax: 1, xgap: 3, ygap: 3, colorscale: [[0, "#5b9bd5"], [0.5, "#f3f6fa"], [1, "#eb9a5b"]], text: D.correlation.z, texttemplate: "%{text}", textfont: { color: INK },
+      zmin: -1, zmax: 1, xgap: 3, ygap: 3, colorscale: [[0, "#2f6fd6"], [0.5, "#1a2536"], [1, "#b8691c"]], text: D.correlation.z, texttemplate: "%{text}", textfont: { color: INK },
       hovertemplate: "%{y} and %{x}: %{z:.2f}<extra></extra>", showscale: false }],
     { hovermode: "closest", xaxis: { linecolor: CLEAR }, yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  " } }, 460),
     small("Correlation: 1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link.")));
@@ -324,13 +229,16 @@ function howPage() {
 // ---------- start ----------
 function render() {
   const key = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "forecast";
-  document.getElementById("nav").replaceChildren(...Object.entries(PAGES).map(([k, [title, , about]]) => {
-    const a = el("a", { href: "#" + k }, title, text("small", about));
+  document.getElementById("nav").replaceChildren(...Object.entries(PAGES).map(([k, [title, , icon]]) => {
+    const a = el("a", { href: "#" + k });
+    a.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>`;
+    a.append(title);
     if (k === key) a.setAttribute("aria-current", "page");
     return a;
   }));
   const nav = document.getElementById("nav"), here = nav.querySelector("[aria-current]");
   nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 60;   // on a phone the menu is one long row
+  leave?.(); leave = null;
   page.replaceChildren();
   PAGES[key][1]();
 }

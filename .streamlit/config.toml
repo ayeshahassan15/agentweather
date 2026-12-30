@@ -1,20 +1,20 @@
 [theme]
-base = "light"
-primaryColor = "#1c74a8"
-backgroundColor = "#f1f4f7"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#191e23"
-borderColor = "#dde4e8"
-baseRadius = "12px"
-font = "'Hanken Grotesk':https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap, sans-serif"
-headingFontSizes = ["2.1rem", "1.3rem", "1.1rem"]
-headingFontWeights = [600, 600, 600]
+base = "dark"
+primaryColor = "#2fe3a9"
+backgroundColor = "#0a1019"
+secondaryBackgroundColor = "#1a2536"
+textColor = "#f1f5fb"
+borderColor = "#1f2b3b"
+baseRadius = "8px"
+font = "'Red Hat Display':https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.1rem", "1.25rem", "1.1rem"]
+headingFontWeights = [700, 600, 600]
 
 [theme.sidebar]
-backgroundColor = "#14181c"
-secondaryBackgroundColor = "#30363c"
-textColor = "#dfe4e8"
-borderColor = "#30363c"
+backgroundColor = "#070c15"
+secondaryBackgroundColor = "#121b29"
+textColor = "#c3cee0"
+borderColor = "#121b29"
 
 [client]
 toolbarMode = "minimal"
