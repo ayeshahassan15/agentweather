@@ -87,6 +87,22 @@ First live training run, 29 December 2026 (validation: the 30 days up to 28 Dece
 
 **[TO FILL]** Replace this table with the final run before submission (dashboard, Models page).
 
+### What drives the forecasts (SHAP)
+
+Training explains the winning model of each metric with SHAP. If the naive baseline or SARIMAX wins, it explains the best
+model that uses features. Strongest features on 30 December 2026:
+
+| Metric | Explained model | Strongest features |
+|---|---|---|
+| AQI | Ridge | PM2.5 now, humidity of the last 24 hours, AQI of the last 3 hours |
+| Temperature | Random Forest | Temperature now. Everything else is much weaker |
+| Humidity | Ridge | Temperature of the last 24 hours, humidity now, AQI now |
+| UV index | Ridge | UV index now |
+| Wind speed | LSTM | Month, wind speed now, carbon monoxide |
+| Wind direction | Random Forest | Wind direction now, temperature of the last 24 hours |
+
+SHAP shows what a model uses, not what causes the weather. In Ridge, features that move together share their importance.
+
 **Limitations:** there is only one year of data, so each season appears once. The LSTM uses the validation period for
 early stopping, so its score can be slightly too good.
 
@@ -99,7 +115,7 @@ One LangGraph graph with four agent nodes. Between runs, the state lives in the 
 | Forecast | Loads the best model per metric, writes 24 hours of forecasts to the ledger | Uses the naive forecast |
 | Alert | Fixed rules find hazards; the LLM writes three messages (public, sensitive groups, outdoor workers) | Second LLM, then fixed text |
 | Weather Report | Writes a news-style report daily and after a new alert | Second LLM, then a plain report |
-| Drift | Checks data drift and model drift, opens a GitHub issue, starts training | Logs the failure |
+| Drift | Checks data drift and model drift, alerts the team with a GitHub issue or comment, starts training | Logs the failure |
 
 - **The LLM never decides if there is a hazard.** It only writes words.
 - **Invented numbers are blocked.** If an LLM answer has a number that is not in our prompt, it counts as a failed call.

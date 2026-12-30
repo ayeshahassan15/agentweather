@@ -37,7 +37,7 @@ flowchart LR
 | `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys. `look.css` gives both dashboards the same look, `chart.js` draws the moving line charts |
 | `notebooks/` | EDA |
 | `tests/` | Tests of the whole system on made-up data, with no internet or keys needed |
-| `.github/workflows/` | `hourly.yml` (features and agents), `train.yml` (daily, and when drift is found) |
+| `.github/workflows/` | `hourly.yml` (features and agents), `timer.yml` (starts the hourly run on time), `train.yml` (daily, and when drift is found), `check.yml` (shows what is stored in Hopsworks and how well the agents work) |
 
 ## Run it yourself (Windows PowerShell)
 

@@ -106,16 +106,16 @@ def request_training():
 
 
 def alert_team(events):
-    """Open a GitHub issue (GitHub then emails the repo owner), unless one is already open."""
+    """Open a GitHub issue. If one is already open, add a comment to it. GitHub emails the repo owner both times."""
     title = "Drift detected"
+    body = "The Drift Agent found drift.\n\n" + "\n".join(
+        f"- {e['drift_type']} drift in {e['metric']}: score {e['score']:.2f}, threshold {e['threshold']:.2f}" for e in events)
     issues = _github("GET", "issues", params={"state": "open", "per_page": 100}).json()
-    if any(i["title"] == title for i in issues):
-        return False
-    lines = [f"- {e['drift_type']} drift in {e['metric']}: score {e['score']:.2f}, "
-             f"threshold {e['threshold']:.2f}" for e in events]
-    body = "The Drift Agent found drift and asked for an extra training run.\n\n" + "\n".join(lines)
-    _github("POST", "issues", json={"title": title, "body": body})
-    return True
+    number = next((i["number"] for i in issues if i["title"] == title), None)
+    if number:
+        _github("POST", f"issues/{number}/comments", json={"body": body})
+    else:
+        _github("POST", "issues", json={"title": title, "body": body})
 
 
 def run(state):
@@ -154,8 +154,8 @@ def run(state):
                 steps.append(("training requested", request_training))
             for name, step in steps:
                 try:
-                    if step() is not False:
-                        actions.append(name)
+                    step()
+                    actions.append(name)
                 except Exception as e:
                     failures.append(common.failure(AGENT, name, f"{type(e).__name__}: {e}"))
         for e in events:

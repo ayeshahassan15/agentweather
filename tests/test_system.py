@@ -218,9 +218,35 @@ def test_drift(backfilled, monkeypatch):
     assert {("humidity", "data"), ("temperature", "model")} <= set(zip(found["metric"], found["drift_type"]))
     assert (found["action"] == "team alerted, training requested").all()
     urls = [u for _, u, _ in backfilled.github_calls]
-    assert "me/repo/actions/workflows/train.yml/dispatches" in urls
+    assert "me/repo/actions/workflows/train.yml/dispatches" in urls and "me/repo/issues" in urls
+
+    monkeypatch.setattr(drift_agent, "_github", lambda method, path, **k: urls.append(path) or
+                        type("Reply", (), {"json": lambda self: [{"title": "Drift detected", "number": 7}]})())
+    drift_agent.alert_team(found.to_dict("records"))   # an issue is already open: comment on it
+    assert urls[-1] == "issues/7/comments"
 
     count = len(saved)                          # same drift one hour later: no second alarm
     state["drift_log"] = pd.concat([saved[-2], saved[-1]]).drop_duplicates("event_id", keep="last")
     drift_agent.run(state)
     assert len(saved) == count + 1 and saved[-1].empty
+
+
+def test_check_hopsworks(backfilled, capsys):
+    import check_hopsworks
+    check_hopsworks.run()
+    text = capsys.readouterr().out
+    assert "weather_features" in text and "0 double keys" in text
+
+
+def test_performance():
+    from performance import alert_quality
+    times = pd.date_range("2026-01-01", periods=48, freq="h")
+    history = pd.DataFrame({"time": times, "humidity": 50.0, "us_aqi": 60.0})
+    history.loc[10:12, "humidity"] = 12.0    # day 1: dry air, and we warned
+    history.loc[34:36, "us_aqi"] = 160.0     # day 2: bad air, and we did not warn
+    alerts = pd.DataFrame([
+        {"metric": "humidity", "side": "low", "starts_at": times[9], "ends_at": times[11]},
+        {"metric": "humidity", "side": "low", "starts_at": times[30], "ends_at": times[33]}])   # a false alarm
+    right, wrong, missed = alert_quality(alerts, history, times[0])
+    assert (len(right), len(wrong)) == (1, 1)
+    assert missed == ["us_aqi high on 2026-01-02"]

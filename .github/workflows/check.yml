@@ -1,0 +1,30 @@
+name: Check Hopsworks
+
+# Start it by hand to see what is stored in Hopsworks and how well the agents work. It changes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install packages
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Feature Store and Model Registry
+        run: python feature_pipeline/check_hopsworks.py
+      - name: Forecasts, alerts, LLM calls and drift
+        if: ${{ !cancelled() }}
+        run: python agents/performance.py

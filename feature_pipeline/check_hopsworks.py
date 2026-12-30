@@ -1,12 +1,35 @@
-from hopsworks_connect import connect
+# Show what is really stored in Hopsworks: every table of the Feature Store and every model. It only reads.
+import sys
+from pathlib import Path
 
-project, fs = connect()
+import pandas as pd
 
-for name, version in [("raw_observations", 1),
-                      ("weather_features", 2),
-                      ("weather_targets", 1)]:
-    df = fs.get_feature_group(name, version=version).read()
-    print(name, "| rows:", len(df),
-          "| first:", df["time"].min(),
-          "| last:", df["time"].max(),
-          "| duplicate hours:", df["time"].duplicated().sum())
+sys.path.append(str(Path(__file__).resolve().parents[1] / "training_pipeline"))
+
+from registry import get_registry, registry_name
+from store import TABLES, read_table
+from targets import TARGET_SOURCES
+
+
+def run():
+    print("FEATURE STORE")
+    for name, (version, key, time_column, _) in TABLES.items():
+        df = read_table(name)
+        if df.empty:
+            print(f"{name}: no rows yet")
+            continue
+        print(f"{name} (version {version}): {len(df)} rows, {df[time_column].min()} to {df[time_column].max()}, "
+              f"{df.duplicated(key).sum()} double keys")
+        if name == "weather_features":
+            hours = pd.date_range(df["time"].min(), df["time"].max(), freq="h")
+            print(f"  missing hours: {len(hours.difference(df['time']))}")
+
+    print("\nMODEL REGISTRY")
+    registry = get_registry()
+    for metric in TARGET_SOURCES:
+        models = sorted(registry.get_models(registry_name(metric)) or [], key=lambda m: m.version)
+        print(f"{registry_name(metric)}: " + (", ".join(f"version {m.version} (RMSE {float(m.training_metrics['rmse']):.3f})" for m in models) or "none"))
+
+
+if __name__ == "__main__":
+    run()
