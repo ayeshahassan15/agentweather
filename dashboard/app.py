@@ -81,16 +81,14 @@ def show(fig):
 
 
 def tile(name):
-    """A glass card (the look is in web/look.css)."""
+    """A white card (the look is in web/look.css)."""
     return st.container(key=f"tile_{name}")
 
 
 def page_top(title, text, who):
-    """Every page starts the same: the sky behind it, a title, what the page shows and what makes it."""
-    SKY(data={}, key="sky_only")
+    """Every page starts the same: a title, what the page shows and what makes it."""
     st.title(title)
-    with tile("top"):
-        st.html(look.made(text, who))
+    st.html(look.made(text, who))
 
 
 def show_alert(a):
@@ -103,15 +101,14 @@ def show_alert(a):
 
 
 def level_word(metric, value):
-    """The official word for an air quality (US EPA) or UV (WHO) number."""
-    if metric == "us_aqi":
-        steps = [(50, "Good"), (100, "Moderate"), (150, "Unhealthy for sensitive groups"), (200, "Unhealthy"),
-                 (300, "Very unhealthy"), (9999, "Hazardous")]
-    elif metric == "uv_index":
-        steps = [(2, "Low"), (5, "Moderate"), (7, "High"), (10, "Very high"), (99, "Extreme")]
-    else:
-        return ""
-    return next(word for limit, word in steps if round(value) <= limit)
+    """A colour and a word for a number. Air quality (US EPA) and UV (WHO) use the official words."""
+    steps = {"us_aqi": [(50, "ok", "Good"), (100, "mid", "Moderate"), (150, "high", "Unhealthy for sensitive groups"), (200, "high", "Unhealthy"),
+                        (300, "high", "Very unhealthy"), (9999, "high", "Hazardous")],
+             "uv_index": [(2, "ok", "Low"), (5, "mid", "Moderate"), (7, "high", "High"), (10, "high", "Very high"), (99, "high", "Extreme")],
+             "precipitation_probability": [(19, "ok", "Unlikely"), (49, "mid", "Possible"), (100, "high", "Likely")],
+             "humidity": [(29, "mid", "Dry"), (70, "ok", "Comfortable"), (100, "mid", "Humid")],
+             "wind_speed": [(5, "ok", "Light"), (10, "mid", "Fresh"), (999, "high", "Strong")]}.get(metric)
+    return next((kind, word) for limit, kind, word in steps if round(value) <= limit) if steps else None
 
 
 def compass(angles):
@@ -137,52 +134,69 @@ def page_forecast():
     SKY(data={key: data[key] for key in ("latest", "past", "forecast")}, key="sky")
 
     alerts = table("alerts")
-    if len(alerts):   # the worst alert of each measure
-        active = alerts[is_active(alerts)]
+    active = alerts[is_active(alerts)] if len(alerts) else alerts
+    if len(active):   # the worst alert of each measure
         active = active.assign(order=active["level"].map(LEVELS.index)).sort_values("order", ascending=False).drop_duplicates("metric")
         for a in active.itertuples():
             show_alert(a)
 
-    reports = table("report")
-    if len(reports):
-        report = reports.iloc[0]
-        writer = "the Weather Report Agent" if report.source == "llm" else "the fixed backup text"
-        body = "".join(f"<p>{escape(part)}</p>" for part in report.body.split("\n") if part.strip())
-        with tile("report"):
-            st.html(look.html(f'<article class="report"><div><h2>{escape(report.headline)}</h2>'
-                              f'<p class="small">Written by {writer}, {look.when(report.created_at)}</p></div><div>{body}</div></article>'))
+    # one card per measure: the number of this hour, and the hours ahead as a small line
+    hours = pd.concat([past, ahead[~ahead.index.isin(past.index)]])
+    coming = hours[hours.index >= now().floor("h")]
+    if len(coming) < 2:   # the newest data is more than a day old
+        coming = hours.tail(24)
+    st.html(look.section("Right now, and where it is going", f"The number is this hour. The line is the next {len(coming) - 1} hours."))
+    cards = []
+    for metric in ("us_aqi", "precipitation_probability", "humidity", "uv_index", "wind_speed", "wind_direction"):
+        values = coming[metric].dropna().tolist() if metric in ahead else []
+        if not values:
+            continue
+        name, unit, digits = METRICS[metric]
+        if metric == "wind_direction":
+            cards.append(look.card(name, compass(pd.Series(values[:1])).capitalize(), "", None, "Where the wind comes from", look.arrows(values)))
+            continue
+        if metric == "precipitation_probability" and "precipitation" in ahead:
+            text = f"Total rain expected: {coming['precipitation'].sum():.1f} mm"
+        elif metric == "uv_index":
+            text = f"Strongest at {coming[metric].idxmax():%H:%M}: {max(values):.1f}"
+        else:
+            text = f"From {min(values):.{digits}f} to {max(values):.{digits}f}{unit if unit == '%' else ' ' + unit}".strip() + f" in the next {len(coming) - 1} hours"
+        if metric == "us_aqi":
+            name, unit = "Air quality", "US AQI"
+        cards.append(look.card(name, f"{values[0]:.{digits}f}", unit, level_word(metric, values[0]), text,
+                               look.spark(values, zero=metric != "us_aqi", top=100 if unit == "%" else None)))
+    st.html(look.html(f'<div class="cards">{"".join(cards)}</div>'))
 
-    # one card per measure: the number now, the range ahead, and the curve
-    with tile("key"):
-        st.html(look.made(f"The big numbers are the last measurement, {look.when(pd.Timestamp(data['latest']))}. "
-                          "The light yellow area shows how far off the forecast usually is.", "Made by the Forecast Agent, every hour."))
-        st.html(look.html('<div class="key"><span><i></i>Last 24 hours</span><span><i class="sun"></i>Forecast</span></div>'))
+    st.html(look.section("The forecast in detail", "Made every hour by the Forecast Agent. Choose a measure."))
+    left, right = st.columns([1.9, 1])
     metrics = [m for m in METRICS if m in ahead]
-    for pair in zip(metrics[::2], metrics[1::2] + [None]):
-        for column, metric in zip(st.columns(2), pair):
-            if metric is None:
-                continue
-            name, unit, digits = METRICS[metric]
-            current, future = past[metric].iloc[-1], ahead[metric].dropna()
-            word = f"<span>{level_word(metric, current)}</span>" if level_word(metric, current) else ""
-            with column, tile(metric):
-                if metric == "wind_direction":
-                    st.html(look.html(f'<div class="metric"><div><h3>{name}</h3><div class="big">From the {compass(past[metric].tail(1))}</div></div>'
-                                      f'<div class="range">Next 24 hours<b>{compass(future).capitalize()}</b></div></div>{look.compass(current)}'))
-                    continue
-                if metric == "precipitation":
-                    ahead_text = f"{future.sum():.1f} mm in total"
-                else:
-                    ahead_text = f"{future.min():.{digits}f} to {future.max():.{digits}f} {unit}"
-                st.html(look.html(f'<div class="metric"><div><h3>{name}</h3><div class="big">{current:.{digits}f} {unit}{word}</div></div>'
-                                  f'<div class="range">Next 24 hours<b>{ahead_text}</b></div></div>' + look.scale(metric, current)))
-                error = (data.get("in_use", {}).get(metric) or {}).get("error")
-                show(charts.past_and_forecast(past[metric], future, unit, metric == "precipitation", error, 100 if unit == "%" else None))
-    with tile("table"), st.expander("Show the forecasts as a table"):
+    with left, tile("detail"):
+        metric = st.pills("Measure", metrics, format_func=label, default="temperature", label_visibility="collapsed") or "temperature"
+        name, unit, digits = METRICS[metric]
+        future, angle = ahead[metric].dropna(), metric == "wind_direction"
+        error = None if angle else (data.get("in_use", {}).get(metric) or {}).get("error")
+        st.header(f"{name}: mostly from the {compass(future)}" if angle else f"{name}: {future.sum():.1f} mm in total" if metric == "precipitation"
+                  else f"{name}: {future.min():.{digits}f} to {future.max():.{digits}f} {unit}")
+        usual = f'<span><i class="error"></i>Usual error, about {error:.{max(digits, 1)}f} {unit}</span>' if error else ""
+        st.html(look.html(f'<div class="key"><span><i></i>Last 24 hours</span><span><i class="ahead"></i>Next 24 hours</span>{usual}</div>'))
+        show(charts.past_and_forecast(past[metric], future, unit, metric == "precipitation", error, 100 if unit == "%" else None, angle))
+    with left, tile("table"), st.expander("Show the forecasts as a table"):
         rows = ahead[metrics].round(1).reset_index(names="time")
         st.html(look.table(rows, {"time": ("Time", "time")} | {m: (label(m), "num") for m in metrics}))
-    with tile("source"):
-        st.html(look.html('<p class="small">Values are Open-Meteo estimates for the city, not one weather station. Times are Karachi time.</p>'))
+    with right:
+        if active.empty:
+            with tile("calm"):
+                last = f'<p class="small">The last one: {label(alerts["metric"].iloc[0]).lower()}, {look.when(alerts["starts_at"].iloc[0])}.</p>' if len(alerts) else ""
+                st.html(look.html(f'<div class="label">Alerts</div><h3>No active alerts</h3>{last}'))
+        reports = table("report")
+        if len(reports):
+            report = reports.iloc[0]
+            writer = "the Weather Report Agent" if report.source == "llm" else "the fixed backup text"
+            body = "".join(f"<p>{escape(part)}</p>" for part in report.body.split("\n") if part.strip())
+            with tile("report"):
+                st.html(look.html(f'<div class="label">Weather report</div><h3>{escape(report.headline)}</h3>{body}'
+                                  f'<p class="small">Written by {writer}, {look.when(report.created_at)}</p>'))
+    st.html(look.html('<p class="small">The newest measurement is from ' + look.when(pd.Timestamp(data["latest"])) + '. Values are Open-Meteo estimates for the city, not one weather station. Times are Karachi time.</p>'))
 
 
 def page_agents():
@@ -309,7 +323,7 @@ def page_models():
             st.header("Forecast against reality")
             st.html(look.made("Each forecast here used only data from 24 hours before that hour. It fills up to 7 days as the system runs.",
                               "Made from the Forecast Ledger."))
-            st.html(look.html('<div class="key"><span><i></i>What happened</span><span><i class="sun"></i>Forecast</span></div>'))
+            st.html(look.html('<div class="key"><span><i></i>What happened</span><span><i class="ahead"></i>Forecast</span></div>'))
             show(charts.lines({"What happened": curve(history["actual"]), "Forecast": curve(history["forecast"])}, METRICS[metric][1]))
 
 
@@ -391,10 +405,10 @@ def page_how():
 SKY = st.components.v2.component("sky", js=(look.WEB / "sky.js").read_text(encoding="utf8"), isolate_styles=False)
 st.html(f"<style>{look.CSS}</style>")
 st.navigation([
-    st.Page(page_forecast, title="Forecast", default=True),
-    st.Page(page_agents, title="Alerts and agents", url_path="agents"),
-    st.Page(page_monitoring, title="Drift and failures", url_path="monitoring"),
-    st.Page(page_models, title="Models", url_path="models"),
-    st.Page(page_data, title="Explore the data", url_path="data"),
-    st.Page(page_how, title="How it works", url_path="how"),
-], position="top").run()
+    st.Page(page_forecast, title="Forecast", icon=":material/partly_cloudy_day:", default=True),
+    st.Page(page_agents, title="Alerts and agents", icon=":material/notifications:", url_path="agents"),
+    st.Page(page_monitoring, title="Drift and failures", icon=":material/monitor_heart:", url_path="monitoring"),
+    st.Page(page_models, title="Models", icon=":material/bar_chart:", url_path="models"),
+    st.Page(page_data, title="Explore the data", icon=":material/search:", url_path="data"),
+    st.Page(page_how, title="How it works", icon=":material/account_tree:", url_path="how"),
+], position="sidebar").run()

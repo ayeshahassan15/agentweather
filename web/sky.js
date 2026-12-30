@@ -1,4 +1,4 @@
-// The living sky behind every page, and the top of the Forecast page. The website and the Streamlit app both use this file.
+// The banner of the Forecast page: a living sky, the temperature and the hours. The website and the Streamlit app both use this file.
 // It draws Karachi's sky for any hour of the forecast: the sun is as high as it really is at that hour.
 // All text from the data goes in with textContent, so nothing in it can run as code.
 const HOUR = 3600e3, RAD = Math.PI / 180;
@@ -155,33 +155,34 @@ function painter(canvas) {   // returns a function that draws one frame, or null
 
 const karachi = () => Date.now() + 5 * HOUR;
 
-// One sky for the whole site. It stays on the page when the reader opens another page.
+// One sky for the whole visit. It moves into the new banner when the reader comes back to the Forecast page.
 function makeSky() {
-  const canvas = el("canvas", "sky-bg"), draw = painter(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = el("canvas"), draw = painter(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   canvas.setAttribute("aria-hidden", "true");
-  document.body.append(canvas);
   const state = { target: null, cloudy: .35, tick: null };   // target: the time to show, null = now
   let shown = karachi(), last = 0, slow = 0, detail = 1, fresh = false;
   const resize = () => {
-    const scale = Math.min(1, 1000 / innerWidth) * detail;
-    canvas.width = Math.round(innerWidth * scale); canvas.height = Math.round(innerHeight * scale); fresh = false;
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement || {};
+    if (!w || !h) return;
+    const scale = Math.min(1.5, 1400 / w) * detail;
+    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); fresh = false;
   };
   const age = ((Date.now() / 864e5 - 10962.76) / 29.530588) % 1, phase = age < .5 ? 2 * age : 2 * age - 2;   // 0 new moon, ±1 full
   function frame(ms) {
     requestAnimationFrame(frame);
     const goal = state.target ?? karachi(), moving = Math.abs(goal - shown) > 6e4;
-    if (document.hidden || ms - last < (moving ? 30 : 62)) return;   // the clouds are slow: fewer pictures when nothing else moves
+    if (document.hidden || !canvas.isConnected || ms - last < (moving ? 30 : 62)) return;   // the clouds are slow: fewer pictures when nothing else moves
     const step = Math.min((ms - last) / 1000, .1);
-    slow = ms - last > 110 ? slow + 1 : 0;   // a slow computer: fewer pixels, and cards without blur
+    slow = ms - last > 110 ? slow + 1 : 0;   // a slow computer: fewer pixels
     last = ms;
-    if (slow > 15 && detail > .4) { detail *= .7; slow = 0; document.documentElement.classList.add("aw-lite"); resize(); }
+    if (slow > 15 && detail > .4) { detail *= .7; slow = 0; resize(); }
     state.tick?.(step);
     if (calm && !moving && fresh) return;
     fresh = true;
     shown = calm ? goal : mix(shown, goal, 1 - Math.exp(-step * 4.5));
     const [height, fromNoon] = sun(shown), [top, low] = colors(height), seaLine = .17, wide = canvas.width / canvas.height;
     const rgb = c => `rgb(${c.map(v => Math.round(v * 230))})`;
-    document.documentElement.style.background = draw ? rgb(top) : `linear-gradient(${rgb(top)}, ${rgb(low)}) fixed`;
+    if (!draw) canvas.parentElement.style.background = `linear-gradient(${rgb(top)}, ${rgb(low)})`;
     const nightHour = ((fromNoon + 24) % 24 - 12) / 7;   // -1 to 1 through the night
     draw?.({ size: [canvas.width, canvas.height], time: calm ? 0 : ms / 1000 % 5000, seaLine, cityTall: Math.min(.26, .13 * wide + .05), top, low,
       // both stay on the right side, so they never hide behind the white numbers
@@ -189,8 +190,9 @@ function makeSky() {
       moonAt: [wide * (.28 + nightHour * .14), ((1 - nightHour * nightHour) * .6 + .1) * (1 - seaLine)],
       night: Math.min(Math.max((-height - 1) / 11, 0), 1), high: Math.min(Math.max(height / 24, 0), 1), phase, cloudy: state.cloudy });
   }
-  addEventListener("resize", resize);
-  resize(); requestAnimationFrame(frame);
+  const watcher = new ResizeObserver(resize);
+  state.mount = box => { watcher.disconnect(); box.prepend(canvas); watcher.observe(box); resize(); };
+  requestAnimationFrame(frame);
   return state;
 }
 
@@ -199,9 +201,9 @@ const SUN_ICON = `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="7" fill="#
 const MOON_ICON = '<svg viewBox="0 0 30 30"><path d="M24 18A10 10 0 1112 5a8 8 0 0012 13z" fill="#fff"/></svg>';
 const RAIN_ICON = '<svg viewBox="0 0 30 30"><path d="M22 17a5 5 0 00-1-10 7.500 7.500 0 00-14 1 4.600 4.600 0 000 9z" fill="#fff"/><path d="M10 21l-1.500 5M15.500 21L14 26M21 21l-1.500 5" stroke="#8fd0ff" stroke-width="2.200" stroke-linecap="round"/></svg>';
 
-// data: latest, past and forecast from the data file. Without a forecast only the sky is drawn.
+// data: latest, past and forecast from the data file.
 export default function ({ data, parentElement }) {
-  const sky = window.awSky ??= makeSky();
+  const sky = window.awBanner ??= makeSky();
   sky.target = sky.tick = null;
   if (!data?.forecast?.temperature) return;
 
@@ -220,10 +222,10 @@ export default function ({ data, parentElement }) {
   const n = list.length, temps = list.map(h => h.temperature), raining = h => (h.precipitation || 0) >= .1;
 
   // ---------- the top of the page ----------
-  const box = el("section", "hero"), when = el("p", "when"), big = el("div", "now"), words = el("p", "words"), range = el("p", "words");
+  const box = el("section", "hero"), when = el("p", "when"), big = el("div", "now"), words = el("p", "words"), range = el("p", "range"), view = el("div", "view"), air = el("div", "sky");
   const rain = list.reduce((sum, h) => sum + (h.precipitation || 0), 0), late = Math.round((now - at(data.latest)) / HOUR);
-  range.textContent = `H:${Math.max(...temps).toFixed(0)}°  L:${Math.min(...temps).toFixed(0)}°`;
-  const strip = el("div", "tile strip"), head = el("div", "strip-head"), row = el("div", "hours"), play = el("button", "play", "Play the day");
+  range.textContent = `High ${Math.max(...temps).toFixed(0)}°, low ${Math.min(...temps).toFixed(0)}°`;
+  const strip = el("div", "strip"), head = el("div", "strip-head"), row = el("div", "hours"), play = el("button", "play", "Play the day");
   play.type = "button";
   head.append(el("p", "", (rain >= .1 ? `${rain.toFixed(1)} mm of rain expected in the next ${n - 1} hours.` : `No rain expected in the next ${n - 1} hours.`)
     + (late > 3 ? ` The newest measurement is ${late} hours old.` : " Tap an hour to see its sky.")), play);
@@ -237,10 +239,12 @@ export default function ({ data, parentElement }) {
     return cell;
   });
   strip.append(head, row);
-  box.append(el("h1", "", "Karachi"), when, big, words, range, strip);
+  view.append(air, el("h1", "", "Karachi"), when, big, words, range);
+  box.append(view, strip);
   parentElement.classList.add("aw");   // look.css styles only what is inside .aw
   parentElement.querySelector(".hero")?.remove();
   parentElement.append(box);
+  sky.mount(air);
 
   let current = -1, playing = 0;
   function show(i) {
