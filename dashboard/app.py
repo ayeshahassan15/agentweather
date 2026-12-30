@@ -1,6 +1,7 @@
 # AgentWeather dashboard. Run it with:  streamlit run dashboard/app.py
 # It shows the data file that the hourly job makes from Hopsworks (see export_web.py).
 # So it opens fast and needs no keys.
+import importlib
 import os
 import sys
 from html import escape
@@ -15,6 +16,10 @@ sys.path.append(str(Path(__file__).resolve().parent))
 
 import charts
 import look
+
+# Streamlit Cloud keeps old copies of these two files in memory after an update, so we load them again
+importlib.reload(charts)
+importlib.reload(look)
 
 DATA_URL = os.getenv(
     "DATA_URL", "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json")
