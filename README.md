@@ -3,7 +3,7 @@
 24-hour forecasts of air quality and weather for **Karachi**, made by an automatic machine learning
 system with four AI agents. Built for the 10Pearls SHINE internship (Cohort 10, Data Sciences).
 
-**Dashboard:** https://agentweather1.streamlit.app · **Report:** [REPORT.md](REPORT.md)
+**Dashboard:** https://agentweather1.streamlit.app · **Website:** https://agentweather.vercel.app · **Report:** [REPORT.md](REPORT.md)
 
 It forecasts six metrics: AQI, temperature, precipitation (mm and chance of rain), humidity,
 UV index, and wind (speed and direction).
