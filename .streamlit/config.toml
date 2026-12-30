@@ -1,13 +1,14 @@
 [theme]
-base = "light"
-primaryColor = "#1f74b8"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#e8f1f8"
-textColor = "#10233a"
-borderColor = "#d8dee6"
-font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap, sans-serif"
-headingFontSizes = ["2.6rem", "1.6rem", "1.25rem"]
-headingFontWeights = 700
+base = "dark"
+primaryColor = "#ffd76a"
+backgroundColor = "#1f5596"
+secondaryBackgroundColor = "#2f66a8"
+textColor = "#ffffff"
+borderColor = "#7fa3cc"
+baseRadius = "14px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@200;400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.4rem", "1.35rem", "1.1rem"]
+headingFontWeights = [600, 600, 600]
 
 [client]
 toolbarMode = "minimal"

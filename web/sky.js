@@ -1,11 +1,6 @@
-// The living sky at the top of the Forecast page. The website and the Streamlit app both use this file.
-// It draws Karachi's sky for any hour of the forecast: the sun is where it really is at that hour.
+// The living sky behind every page, and the top of the Forecast page. The website and the Streamlit app both use this file.
+// It draws Karachi's sky for any hour of the forecast: the sun is as high as it really is at that hour.
 // All text from the data goes in with textContent, so nothing in it can run as code.
-const NAMES = { temperature: "Temperature", us_aqi: "Air quality", precipitation: "Rain", precipitation_probability: "Chance of rain",
-  humidity: "Humidity", uv_index: "UV index", wind_speed: "Wind speed" };
-const READINGS = [["us_aqi", "Air quality (AQI)", v => v.toFixed(0)], ["precipitation_probability", "Chance of rain", v => v.toFixed(0) + " %"],
-  ["humidity", "Humidity", v => v.toFixed(0) + " %"], ["uv_index", "UV index", v => v.toFixed(1)], ["wind_speed", "Wind", v => v.toFixed(1) + " m/s"]];
-const LEVELS = ["advisory", "warning", "severe"];
 const HOUR = 3600e3, RAD = Math.PI / 180;
 // Times in the data have no zone: they are already Karachi time, so we read and show them as UTC
 const at = t => Date.parse(t + ":00Z");
@@ -124,7 +119,7 @@ void main() {
     float glow = exp(-abs(p.x - sunAt.x) * (7. - 4. * high)) * (1. - night), moon = exp(-abs(p.x - moonAt.x) * 16.) * night * .5;
     c += (mix(vec3(1., .6, .3), vec3(1., .96, .9), high) * glow + vec3(.7, .78, .95) * moon) * smoothstep(.95, 1.35, w) * .55 * exp(p.y * 3.);
   }
-  c *= mix(.76, 1., smoothstep(-.5 * size.x / size.y, .1, p.x));   // calmer behind the words
+  c *= .9;   // a little calmer, so the white words stay easy to read
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 128., 1.);
 }`;
 
@@ -158,11 +153,60 @@ function painter(canvas) {   // returns a function that draws one frame, or null
   };
 }
 
-// data: latest, past, forecast and alerts from the data file
+const karachi = () => Date.now() + 5 * HOUR;
+
+// One sky for the whole site. It stays on the page when the reader opens another page.
+function makeSky() {
+  const canvas = el("canvas", "sky-bg"), draw = painter(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.append(canvas);
+  const state = { target: null, cloudy: .35, tick: null };   // target: the time to show, null = now
+  let shown = karachi(), last = 0, slow = 0, detail = 1, fresh = false;
+  const resize = () => {
+    const scale = Math.min(1, 1000 / innerWidth) * detail;
+    canvas.width = Math.round(innerWidth * scale); canvas.height = Math.round(innerHeight * scale); fresh = false;
+  };
+  const age = ((Date.now() / 864e5 - 10962.76) / 29.530588) % 1, phase = age < .5 ? 2 * age : 2 * age - 2;   // 0 new moon, ±1 full
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    const goal = state.target ?? karachi(), moving = Math.abs(goal - shown) > 6e4;
+    if (document.hidden || ms - last < (moving ? 30 : 62)) return;   // the clouds are slow: fewer pictures when nothing else moves
+    const step = Math.min((ms - last) / 1000, .1);
+    slow = ms - last > 110 ? slow + 1 : 0;   // a slow computer: fewer pixels, and cards without blur
+    last = ms;
+    if (slow > 15 && detail > .4) { detail *= .7; slow = 0; document.documentElement.classList.add("aw-lite"); resize(); }
+    state.tick?.(step);
+    if (calm && !moving && fresh) return;
+    fresh = true;
+    shown = calm ? goal : mix(shown, goal, 1 - Math.exp(-step * 4.5));
+    const [height, fromNoon] = sun(shown), [top, low] = colors(height), seaLine = .17, wide = canvas.width / canvas.height;
+    const rgb = c => `rgb(${c.map(v => Math.round(v * 230))})`;
+    document.documentElement.style.background = draw ? rgb(top) : `linear-gradient(${rgb(top)}, ${rgb(low)}) fixed`;
+    const nightHour = ((fromNoon + 24) % 24 - 12) / 7;   // -1 to 1 through the night
+    draw?.({ size: [canvas.width, canvas.height], time: calm ? 0 : ms / 1000 % 5000, seaLine, cityTall: Math.min(.26, .13 * wide + .05), top, low,
+      // both stay on the right side, so they never hide behind the white numbers
+      sunAt: [wide * (.28 + fromNoon / 7 * .16), Math.sin(height * RAD) * .95 * (1 - seaLine) + .015],
+      moonAt: [wide * (.28 + nightHour * .14), ((1 - nightHour * nightHour) * .6 + .1) * (1 - seaLine)],
+      night: Math.min(Math.max((-height - 1) / 11, 0), 1), high: Math.min(Math.max(height / 24, 0), 1), phase, cloudy: state.cloudy });
+  }
+  addEventListener("resize", resize);
+  resize(); requestAnimationFrame(frame);
+  return state;
+}
+
+const SUN_ICON = `<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="7" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round">${
+  [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M15 2v3" transform="rotate(${a} 15 15)"/>`).join("")}</g></svg>`;
+const MOON_ICON = '<svg viewBox="0 0 30 30"><path d="M24 18A10 10 0 1112 5a8 8 0 0012 13z" fill="#fff"/></svg>';
+const RAIN_ICON = '<svg viewBox="0 0 30 30"><path d="M22 17a5 5 0 00-1-10 7.500 7.500 0 00-14 1 4.600 4.600 0 000 9z" fill="#fff"/><path d="M10 21l-1.500 5M15.500 21L14 26M21 21l-1.500 5" stroke="#8fd0ff" stroke-width="2.200" stroke-linecap="round"/></svg>';
+
+// data: latest, past and forecast from the data file. Without a forecast only the sky is drawn.
 export default function ({ data, parentElement }) {
-  const now = Math.floor((Date.now() + 5 * HOUR) / HOUR) * HOUR;   // this hour in Karachi
+  const sky = window.awSky ??= makeSky();
+  sky.target = sky.tick = null;
+  if (!data?.forecast?.temperature) return;
+
   // Hour by hour from now on. If the newest measurement is late, this hour comes from the forecast.
-  const hours = new Map();
+  const now = Math.floor(karachi() / HOUR) * HOUR, hours = new Map();
   for (const [source, measured] of [[data.past, true], [data.forecast, false]]) {
     for (const [metric, s] of Object.entries(source)) s.x.forEach((x, i) => {
       const t = at(x);
@@ -172,118 +216,59 @@ export default function ({ data, parentElement }) {
   const all = [...hours.values()].filter(h => h.temperature !== undefined).sort((a, b) => a.t - b.t);
   let list = all.filter(h => h.t >= now);
   if (list.length < 2) list = all.filter(h => h.t >= at(data.latest));
-  if (list[0].t > now && list[0].t <= now + 2 * HOUR) { const last = all.filter(h => h.t < list[0].t).at(-1); if (last) list.unshift(last); }
-  const n = list.length, temps = list.map(h => h.temperature), min = Math.min(...temps), span = Math.max(Math.max(...temps) - min, 1);
+  if (list[0].t > now && list[0].t <= now + 2 * HOUR) { const before = all.filter(h => h.t < list[0].t).at(-1); if (before) list.unshift(before); }
+  const n = list.length, temps = list.map(h => h.temperature), raining = h => (h.precipitation || 0) >= .1;
 
-  // ---------- the page parts ----------
-  const box = el("section", "sky"), canvas = el("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  const when = el("p", "sky-when"), big = el("div", "now"), words = el("p", "sky-words"), updated = el("p", "updated");
-  const left = el("div"), topRow = el("div", "sky-text"), bottom = el("div", "sky-bottom");
-  const h1 = el("h1", "", "Karachi");
-  left.append(h1, when, big, words, updated);
-  topRow.append(left);
-
-  const active = data.alerts.filter(a => at(a.ends_at) + HOUR > now).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level));
-  if (active.length) {
-    const card = el("div", "sky-alert"), a = active[0], more = new Set(active.map(x => x.metric)).size - 1;
-    card.append(el("span", "pill " + a.level, a.level[0].toUpperCase() + a.level.slice(1)), " ", el("b", "", NAMES[a.metric]), el("p", "", a.general_public));
-    if (more) card.append(el("p", "small", `${more} more on the Alerts page`));
-    topRow.append(card);
-  }
+  // ---------- the top of the page ----------
+  const box = el("section", "hero"), when = el("p", "when"), big = el("div", "now"), words = el("p", "words"), range = el("p", "words");
   const rain = list.reduce((sum, h) => sum + (h.precipitation || 0), 0), late = Math.round((now - at(data.latest)) / HOUR);
-  words.textContent = `${min.toFixed(0)} to ${(min + span).toFixed(0)} °C in the next ${n - 1} hours. ${rain >= .1 ? rain.toFixed(1) + " mm of rain expected." : "No rain expected."}`;
-  updated.textContent = `Last measurement: ${dayName(at(data.latest))}, ${clock(at(data.latest))}` + (late > 3 ? `. The hourly update is ${late} hours late.` : "");
-
-  const readings = el("div", "readings"), cells = READINGS.filter(([m]) => list.some(h => h[m] !== undefined)).map(([m, title, format]) => {
-    const cell = el("div", "", title), b = el("b");
-    cell.append(b); readings.append(cell);
-    return [m, b, format];
-  });
-  const bar = el("div", "timeline"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-  const across = i => 100 * i / (n - 1), down = v => 34 + 34 * (1 - (v - min) / span);
-  svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
-  path.setAttribute("points", temps.map((v, i) => `${across(i)},${down(v)}`).join(" "));
-  svg.append(path);
-  const track = el("div", "track"), knob = el("i", "knob"), slider = el("input"), play = el("button", "play", "Play the day");
-  track.append(svg, knob);
-  list.forEach((h, i) => {
-    if (i % 3 || i > n - 2 && i !== n - 1) return;
-    const temp = el("span", "temp", `${h.temperature.toFixed(0)}°`), hour = el("span", "hour", i ? clock(h.t) : "Now");
-    temp.style.left = hour.style.left = across(i) + "%"; temp.style.top = down(h.temperature) + "%";
-    track.append(temp, hour);
-  });
-  Object.assign(slider, { type: "range", min: 0, max: n - 1, step: 1, value: 0, id: "sky-hour" });
-  slider.setAttribute("aria-label", "Hour of the forecast");
+  range.textContent = `H:${Math.max(...temps).toFixed(0)}°  L:${Math.min(...temps).toFixed(0)}°`;
+  const strip = el("div", "tile strip"), head = el("div", "strip-head"), row = el("div", "hours"), play = el("button", "play", "Play the day");
   play.type = "button";
-  bar.append(track, slider);
-  const hint = el("div", "hint");
-  hint.append(play, el("span", "", "or drag along the line to see any hour"));
-  bottom.append(readings, bar, hint);
-  box.append(canvas, topRow, bottom);
-  parentElement.querySelector(".sky")?.remove();
+  head.append(el("p", "", (rain >= .1 ? `${rain.toFixed(1)} mm of rain expected in the next ${n - 1} hours.` : `No rain expected in the next ${n - 1} hours.`)
+    + (late > 3 ? ` The newest measurement is ${late} hours old.` : " Tap an hour to see its sky.")), play);
+  const cells = list.map((h, i) => {
+    const cell = el("button", "", i ? clock(h.t) : "Now"), icon = el("i");
+    icon.innerHTML = raining(h) ? RAIN_ICON : sun(h.t + HOUR / 2)[0] > 0 ? SUN_ICON : MOON_ICON;
+    cell.type = "button";
+    cell.append(icon, el("b", "", `${h.temperature.toFixed(0)}°`));
+    cell.onclick = () => { stop(); show(i); };
+    row.append(cell);
+    return cell;
+  });
+  strip.append(head, row);
+  box.append(el("h1", "", "Karachi"), when, big, words, range, strip);
   parentElement.classList.add("aw");   // look.css styles only what is inside .aw
+  parentElement.querySelector(".hero")?.remove();
   parentElement.append(box);
 
-  // ---------- drawing ----------
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, draw = painter(canvas);
-  let target = 0, shown = 0, playing = false, label = -1, last = 0, visible = true, stopped = false, seaLine = .4, slow = 0, detail = 1;
-  const phase = (() => { const age = ((Date.now() / 864e5 - 10962.76) / 29.530588) % 1; return age < .5 ? 2 * age : 2 * age - 2; })();   // 0 new, ±1 full
-
-  function write(i) {
+  let current = -1, playing = 0;
+  function show(i) {
     const h = list[i];
-    h1.textContent = "Karachi";
+    if (i === current) return;
+    cells[current]?.removeAttribute("aria-pressed");
+    cells[current = i].setAttribute("aria-pressed", "true");
     when.textContent = (i ? "" : "Now, ") + `${dayName(h.t)} ${clock(h.t)}` + (h.measured ? "" : i ? ", forecast" : ", from the forecast");
     big.textContent = h.temperature.toFixed(0) + "°";
-    for (const [m, b, format] of cells) b.textContent = h[m] === undefined ? "–" : format(h[m]);
-    slider.setAttribute("aria-valuetext", `${when.textContent}: ${big.textContent}`);
+    words.textContent = raining(h) ? "Rain" : h.humidity < 30 ? "Dry" : h.humidity > 75 ? "Humid" : "No rain";
+    sky.target = i ? h.t + HOUR / 2 : null;
+    sky.cloudy = Math.min(.35 + (h.precipitation_probability || 0) / 100, 1);
+    const cell = cells[i];   // keep the chosen hour in view, without moving the page
+    if (cell.offsetLeft < row.scrollLeft || cell.offsetLeft + cell.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollTo({ left: cell.offsetLeft - row.clientWidth / 3, behavior: "smooth" });
   }
-  function frame(ms) {
-    if (stopped || !box.isConnected) return;
-    requestAnimationFrame(frame);
-    if (!visible || ms - last < 33) return;
-    const step = Math.min((ms - last) / 1000, .1);
-    slow = step > .07 ? slow + 1 : 0;   // a slow computer: draw fewer pixels
-    if (slow > 12 && detail > .4) { detail *= .7; slow = 0; resize(); }
-    last = ms;
-    if (playing) { target = Math.min(target + step * 1.7, n - 1); if (target >= n - 1) stop(); slider.value = Math.round(target); }
-    const before = shown;
-    shown = calm ? target : mix(shown, target, 1 - Math.exp(-step * 5));
-    if (Math.abs(shown - target) < .002) shown = target;
-    const i = Math.round(shown);
-    if (i !== label) write(label = i);
-    if (calm && before === shown && frame.done) return;
-    frame.done = true;
-    const lo = Math.floor(shown), hi = Math.min(lo + 1, n - 1), k = shown - lo;
-    knob.style.left = across(shown) + "%"; knob.style.top = down(mix(temps[lo], temps[hi], k)) + "%";
-
-    const t = mix(list[lo].t, list[hi].t, k) + (shown === 0 ? Date.now() % HOUR : 0), [height, fromNoon] = sun(t), [top, low] = colors(height);
-    const rgb = c => `rgb(${c.map(v => Math.round(v * 255))})`;
-    box.style.background = `linear-gradient(${rgb(top)}, ${rgb(low)} ${100 - 100 * seaLine}%, ${rgb(top.map(v => v * .5))})`;
-    if (!draw) return;
-    const wide = canvas.width / canvas.height, nightHour = ((fromNoon + 24) % 24 - 12) / 7;   // -1 to 1 through the night
-    draw({ size: [canvas.width, canvas.height], time: calm ? 0 : ms / 1000 % 5000, seaLine, cityTall: Math.min(.3, .16 * wide + .06), top, low,
-      sunAt: [fromNoon / 7 * wide * .42, Math.sin(height * RAD) * .8 * (1 - seaLine) + .015],
-      moonAt: [nightHour * wide * .36, (1 - nightHour * nightHour) * .5 * (1 - seaLine) + .1 * (1 - seaLine)],
-      night: Math.min(Math.max((-height - 1) / 11, 0), 1), high: Math.min(Math.max(height / 24, 0), 1), phase,
-      cloudy: Math.min(.35 + (list[i].precipitation_probability || 0) / 100, 1) });
-  }
-  const stop = () => { playing = false; play.textContent = "Play the day"; };
+  const stop = () => { sky.tick = null; play.textContent = "Play the day"; };
   play.onclick = () => {
-    if (playing) return stop();
-    if (target >= n - 1) target = shown = 0;
-    playing = true; play.textContent = "Pause";
+    if (sky.tick) return stop();
+    playing = current >= n - 1 ? 0 : current;
+    play.textContent = "Pause";
+    const tick = sky.tick = step => {
+      if (!box.isConnected) return stop();
+      playing = Math.min(playing + step * 1.6, n - 1);
+      show(Math.round(playing));
+      if (sky.tick === tick && playing < n - 1) sky.target = mix(list[Math.floor(playing)].t, list[Math.min(Math.floor(playing) + 1, n - 1)].t, playing % 1);
+      else stop();
+    };
   };
-  slider.oninput = () => { stop(); target = Number(slider.value); };
-  const resize = () => {
-    const w = box.clientWidth, h = box.clientHeight, scale = Math.min(1, 1100 / w) * detail;
-    if (!w || !h) return;
-    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
-    seaLine = (bottom.offsetHeight + 6) / h; frame.done = false;
-  };
-  const size = new ResizeObserver(resize);
-  const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
-  size.observe(box); seen.observe(box);
-  requestAnimationFrame(frame);
-  return () => { stopped = true; size.disconnect(); seen.disconnect(); };
+  show(0);
+  return () => { if (!box.isConnected) sky.target = sky.tick = null; };
 }

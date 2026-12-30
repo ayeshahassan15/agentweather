@@ -14,8 +14,9 @@ const LEVELS = ["advisory", "warning", "severe"];
 const MODELS = { naive: "Yesterday's value", ridge: "Ridge", random_forest: "Random forest", sarimax: "SARIMAX", lstm: "LSTM" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-// orange = forecast, grey = the past, blue = everything else, red = drift
-const SUN = "#d9480f", SEA = "#1f74b8", PALE = "#a9c7e0", PAST = "#7b8794", RED = "#c92a2a", INK = "#10233a", MUTED = "#566375", GRID = "#e4e9ef";
+// yellow = forecast (or the best), soft white = the past and everything else, red = drift
+const SUN = "#ffd76a", PAST = "rgba(255,255,255,.72)", PALE = "rgba(255,255,255,.42)", RED = "#ff8d85";
+const INK = "#fff", MUTED = "rgba(255,255,255,.86)", GRID = "rgba(255,255,255,.17)", AXIS = "rgba(255,255,255,.4)", CLEAR = "rgba(0,0,0,0)";
 const PAGES = { forecast: ["Forecast", forecastPage], agents: ["Alerts and agents", agentsPage],
   monitoring: ["Drift and failures", monitoringPage], models: ["Models", modelsPage], data: ["Explore the data", dataPage], how: ["How it works", howPage] };
 let D, chosen = "temperature", agent = "all";
@@ -35,6 +36,7 @@ const capital = t => t.charAt(0).toUpperCase() + t.slice(1);
 const at = t => new Date(t + ":00Z");
 const when = t => at(t).toLocaleString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const karachiNow = () => new Date(Date.now() + 5 * 3600e3);
+const tile = (...parts) => el("section", { className: "tile" }, ...parts);
 const note = t => text("p", t, "fine");
 const small = t => text("p", t, "small");
 const pill = level => text("span", capital(level), "pill " + level);
@@ -73,10 +75,11 @@ function scale(m, v) {
 // An arrow that points where the wind goes. The angle says where it comes from.
 function windArrow(angle) {
   const box = el("div");
-  box.innerHTML = `<svg class="compass" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="17" fill="none" stroke="#d8dee6" stroke-width="2"/>${
-    [["N", 30, 11], ["E", 54, 34], ["S", 30, 58], ["W", 6, 34]].map(([t, x, y]) => `<text x="${x}" y="${y}" font-size="11" fill="#566375" text-anchor="middle">${t}</text>`).join("")
-  }<path d="M30 44l-6-16h4v-11h4v11h4z" fill="#d9480f" transform="rotate(${Number(angle)} 30 30)"/></svg>`;
-  return box;
+  box.innerHTML = `<svg class="compass" viewBox="0 0 120 120" aria-hidden="true">${
+    Array.from({ length: 60 }, (_, i) => `<path d="M60 6v${i % 15 ? 6 : 10}" stroke="#fff" stroke-opacity="${i % 15 ? .45 : 1}" stroke-width="1.4" transform="rotate(${i * 6} 60 60)"/>`).join("")}${
+    [["N", 60, 29], ["E", 95, 64], ["S", 60, 99], ["W", 25, 64]].map(([t, x, y]) => `<text x="${x}" y="${y}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">${t}</text>`).join("")
+  }<g transform="rotate(${Number(angle)} 60 60)"><path d="M60 18v76" stroke="#ffd76a" stroke-width="3"/><path d="M60 104l-8-15h16z" fill="#ffd76a"/><circle cx="60" cy="16" r="4.5" fill="#ffd76a"/></g></svg>`;
+  return box.firstChild;
 }
 const made = (t, who) => el("p", { className: "made" }, t + " ", text("b", who));
 
@@ -85,25 +88,24 @@ function chart(title, traces, layout = {}, height = 260) {
   const box = el("div", { className: "chart", role: "img", ariaLabel: title });
   const { xaxis, yaxis, ...rest } = layout;
   requestAnimationFrame(() => Plotly.newPlot(box, traces, {
-    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: "#fff", plot_bgcolor: "#fff",
-    font: { family: "Figtree, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
-    xaxis: { showgrid: false, linecolor: "#b4bfcb", automargin: true, fixedrange: true, ...xaxis },
+    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#12355f", font: { color: "#fff" } },
+    font: { family: "Inter, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
+    xaxis: { showgrid: false, linecolor: AXIS, automargin: true, fixedrange: true, ...xaxis },
     yaxis: { gridcolor: GRID, zeroline: false, automargin: true, fixedrange: true, nticks: 5, ...yaxis }, ...rest,
   }, { displayModeBar: false, responsive: true }));
   return box;
 }
 const suffix = m => ({ ticksuffix: unit(m) ? " " + unit(m) : "" });
-function line(label, s, color, dots) {
-  return { x: s.x, y: s.y, name: label, mode: dots ? "markers" : "lines", line: { width: 2.5, color },
-    marker: { size: 7, color }, hovertemplate: "%{y:.1f}" };
+function line(label, s, color) {
+  return { x: s.x, y: s.y, name: label, mode: "lines", line: { width: 3, color }, hovertemplate: "%{y:.1f}" };
 }
 function bars(title, x, y, m) {
-  return el("div", {}, text("h3", title), chart(title, [{ type: "bar", x, y, marker: { color: SEA, cornerradius: 3 }, hovertemplate: "%{y:.3~g}<extra></extra>" }],
+  return tile(text("h2", title), chart(title, [{ type: "bar", x, y, marker: { color: SUN, cornerradius: 3 }, hovertemplate: "%{y:.3~g}<extra></extra>" }],
     { hovermode: "closest", yaxis: m ? suffix(m) : {} }));
 }
 function sideBars(title, names, x, layout = {}, extra = {}, height = 300) {
-  return chart(title, [{ type: "bar", orientation: "h", y: names, x, marker: { color: SEA, cornerradius: 3 }, hovertemplate: "%{x:.3~g}<extra></extra>", ...extra }],
-    { hovermode: "closest", ...layout, xaxis: { showgrid: true, gridcolor: GRID, linecolor: "#fff", ...layout.xaxis },
+  return chart(title, [{ type: "bar", orientation: "h", y: names, x, marker: { color: SUN, cornerradius: 3 }, hovertemplate: "%{x:.3~g}<extra></extra>", ...extra }],
+    { hovermode: "closest", ...layout, xaxis: { showgrid: true, gridcolor: GRID, linecolor: CLEAR, ...layout.xaxis },
       yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  ", tickfont: { color: INK, size: 14 } } }, height);
 }
 function key(...items) {   // [[label, is it the forecast?]]
@@ -113,61 +115,66 @@ function key(...items) {   // [[label, is it the forecast?]]
 // ---------- pages ----------
 function forecastPage() {
   const ready = Object.keys(METRICS).filter(m => D.forecast[m] && D.forecast[m].y.length);
-  if (!ready.includes("temperature")) return page.append(text("h1", "Karachi, the next 24 hours"), note("There are no forecasts yet. They appear after the agents have run."));
+  if (!ready.includes("temperature")) return page.append(text("h1", "Karachi"), tile(text("p", "There are no forecasts yet. They appear after the agents have run.")));
 
-  const sky = el("div"), t = D.forecast.temperature;
-  page.append(sky);
-  drawSky({ data: D, parentElement: sky });
+  const top = el("div"), t = D.forecast.temperature;
+  page.append(top);
+  drawSky({ data: D, parentElement: top });
 
+  const now = alertsNow(), worst = {};   // the worst alert of each measure
+  for (const a of now) if (!worst[a.metric] || LEVELS.indexOf(a.level) > LEVELS.indexOf(worst[a.metric].level)) worst[a.metric] = a;
+  page.append(...Object.values(worst).map(alertCard));
   const report = D.report[0];
-  if (report) page.append(el("article", { className: "report" }, el("div", {}, text("h2", report.headline),
-    small(`By ${report.source === "llm" ? "the Weather Report Agent" : "the fixed backup text"}, ${when(report.created_at)}`)),
-  el("div", {}, ...report.body.split("\n").filter(p => p.trim()).map(p => text("p", p)))));
+  if (report) page.append(tile(el("article", { className: "report" }, el("div", {}, text("h2", report.headline),
+    small(`Written by ${report.source === "llm" ? "the Weather Report Agent" : "the fixed backup text"}, ${when(report.created_at)}`)),
+  el("div", {}, ...report.body.split("\n").filter(p => p.trim()).map(p => text("p", p))))));
 
-  // one panel per metric: the number now, the range ahead, and the curve
-  page.append(text("h2", "Every measure, hour by hour"), made(`The big number is the last measurement, ${when(D.latest)}. The orange line is the forecast, and the light orange area shows how far off it usually is.`, "Made by the Forecast Agent, every hour."));
-  page.append(key(["Last 24 hours"], ["Forecast", true]), el("div", { className: "two" }, ...ready.map(m => {
-    const past = D.past[m], ahead = D.forecast[m], wind = m === "wind_direction", digits = METRICS[m][2], u = unit(m) ? " " + unit(m) : "";
-    const now = past.y.at(-1), word = levelWord(m, now);
-    const error = wind ? 0 : D.in_use?.[m]?.error || 0, top = Math.max(...past.y, ...ahead.y) + error;
+  // one card per measure: the number now, the range ahead, and the curve
+  page.append(tile(made(`The big numbers are the last measurement, ${when(D.latest)}. The light yellow area shows how far off the forecast usually is.`,
+    "Made by the Forecast Agent, every hour."), key(["Last 24 hours"], ["Forecast", true])), el("div", { className: "two" }, ...ready.map(m => {
+    const past = D.past[m], ahead = D.forecast[m], digits = METRICS[m][2], u = unit(m) ? " " + unit(m) : "", now = past.y.at(-1);
+    const top = (big, range, word) => el("div", { className: "metric" }, el("div", {}, text("h3", name(m)), el("div", { className: "big" }, big, word ? text("span", word) : null)),
+      el("div", { className: "range" }, "Next 24 hours", text("b", range)));
+    if (m === "wind_direction") return tile(top("From the " + compass([now]), capital(compass(ahead.y))), windArrow(now));
     const range = m === "precipitation" ? `${ahead.y.reduce((a, b) => a + b, 0).toFixed(1)} mm in total`
       : `${Math.min(...ahead.y).toFixed(digits)} to ${Math.max(...ahead.y).toFixed(digits)}${u}`;
-    const yaxis = wind ? { range: [0, 360], tickvals: [0, 90, 180, 270, 360], ticktext: ["N", "E", "S", "W", "N"] }
-      : m === "precipitation" ? { ...suffix(m), range: [0, Math.max(1, top * 1.1)] }   // a dry day: show 0 to 1 mm, not -1 to 1
-        : { ...suffix(m), rangemode: Math.max(...past.y) < 15 && Math.min(...past.y, ...ahead.y) >= 0 ? "tozero" : "normal" };
-    return el("section", {}, el("div", { className: "metric" }, el("div", {}, text("h3", name(m)),
-      el("div", { className: "big" }, wind ? "From the " + compass([now]) : now.toFixed(digits) + u, word ? text("span", word) : null)),
-    wind ? windArrow(now) : el("div", { className: "range" }, "Next 24 hours", text("b", range))), scale(m, now),
-    chart(name(m), [...(error ? [{ x: [...ahead.x, ...ahead.x.toReversed()], y: [...ahead.y.map(v => Math.min(v + error, unit(m) === "%" ? 100 : Infinity)),
-      ...ahead.y.map(v => Math.max(v - error, Math.min(0, ...past.y))).reverse()], fill: "toself", mode: "none", fillcolor: "rgba(217,72,15,.13)", hoverinfo: "skip" }] : []), line("Last 24 hours", past, PAST, wind), line("Forecast", ahead, SUN, wind)], { yaxis, xaxis: { nticks: 6, tickformat: "%H:%M\n%a %d %b" },
-      shapes: [{ type: "line", x0: past.x.at(-1), x1: past.x.at(-1), yref: "paper", y0: 0, y1: 1, line: { color: "#b4bfcb", width: 1, dash: "dot" } }] }, 190));
+    const error = D.in_use?.[m]?.error || 0, highest = Math.max(...past.y, ...ahead.y) + error;
+    const yaxis = m === "precipitation" ? { ...suffix(m), range: [0, Math.max(1, highest * 1.1)] }   // a dry day: show 0 to 1 mm, not -1 to 1
+      : { ...suffix(m), rangemode: Math.max(...past.y) < 15 && Math.min(...past.y, ...ahead.y) >= 0 ? "tozero" : "normal" };
+    const usual = { x: [...ahead.x, ...[...ahead.x].reverse()], y: [...ahead.y.map(v => Math.min(v + error, unit(m) === "%" ? 100 : Infinity)),
+      ...ahead.y.map(v => Math.max(v - error, Math.min(0, ...past.y))).reverse()], fill: "toself", mode: "none", fillcolor: "rgba(255,215,106,.2)", hoverinfo: "skip" };
+    return tile(top(now.toFixed(digits) + u, range, levelWord(m, now)), scale(m, now),
+      chart(name(m), [...(error ? [usual] : []), line("Last 24 hours", past, PAST), line("Forecast", ahead, SUN)], { yaxis, xaxis: { nticks: 6, tickformat: "%H:%M\n%a %d %b" },
+        shapes: [{ type: "line", x0: past.x.at(-1), x1: past.x.at(-1), yref: "paper", y0: 0, y1: 1, line: { color: AXIS, width: 1, dash: "dot" } }] }, 190));
   })));
-  page.append(el("details", {}, text("summary", "Show the forecasts as a table"),
+  page.append(tile(el("details", {}, text("summary", "Show the forecasts as a table"),
     table(t.x.map(x => ({ x, ...Object.fromEntries(ready.map(m => [m, D.forecast[m].y[D.forecast[m].x.indexOf(x)]?.toFixed(1)])) })),
-      [["x", "Time", "time"], ...ready.map(m => [m, name(m), "num"])])));
+      [["x", "Time", "time"], ...ready.map(m => [m, name(m), "num"])]))));
 }
 
+// An alert counts until the end of its last hour
+const alertsNow = () => { const from = new Date(karachiNow() - 3600e3).toISOString().slice(0, 16); return D.alerts.filter(a => a.ends_at > from); };
+const alertCard = a => tile(el("div", { className: "alert" }, pill(a.level), text("h3", name(a.metric)), small(`${when(a.starts_at)} to ${when(a.ends_at)}`),
+  el("div", { className: "three" }, ...[["General public", a.general_public], ["Sensitive groups", a.sensitive_groups],
+    ["Outdoor workers", a.outdoor_workers]].map(([t, body]) => el("div", {}, text("h4", t), text("p", body))))));
+
 function agentsPage() {
-  page.append(text("h1", "Alerts and agents"), made("Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.", "Made by the Alert Agent, every hour."));
-  const now = new Date(karachiNow() - 3600e3).toISOString().slice(0, 16);   // an alert counts until the end of its last hour
-  const active = D.alerts.filter(a => a.ends_at > now), past = D.alerts.filter(a => a.ends_at <= now);
-  if (!active.length) page.append(note("No active alerts right now."));
-  for (const a of active) page.append(el("section", { className: "alert" }, pill(a.level), text("h3", name(a.metric)),
-    small(`${when(a.starts_at)} to ${when(a.ends_at)}`), el("div", { className: "three" }, ...[["General public", a.general_public],
-      ["Sensitive groups", a.sensitive_groups], ["Outdoor workers", a.outdoor_workers]].map(([t, body]) => el("div", {}, text("h4", t), text("p", body))))));
-  if (past.length) page.append(el("details", {}, text("summary", `Past alerts (${past.length})`),
+  page.append(text("h1", "Alerts and agents"), tile(made("Fixed rules check every forecast for danger, and the LLM writes the advice for three groups of people.", "Made by the Alert Agent, every hour.")));
+  const active = alertsNow(), past = D.alerts.filter(a => !active.includes(a));
+  page.append(...(active.length ? active.map(alertCard) : [tile(text("p", "No active alerts right now."))]));
+  if (past.length) page.append(tile(el("details", {}, text("summary", `Past alerts (${past.length})`),
     table(past.map(a => ({ ...a, metric: name(a.metric) })), [["starts_at", "From", "time"], ["ends_at", "To", "time"], ["metric", "Metric"],
-      ["level", "Level"], ["general_public", "Message", "long"]])));
-  page.append(text("h2", "What the agents decided"), made("The four agents work one after the other: Forecast, Alert, Weather Report, Drift. Each choice they make is saved here.", "Saved in the agent decision log in Hopsworks."));
-  if (!D.decisions.length) return page.append(note("The agents have not run yet."));
-  page.append(pills(["all", ...new Set(D.decisions.map(d => d.agent))].sort(), agent, capital, a => { agent = a; }),
+      ["level", "Level"], ["general_public", "Message", "long"]]))));
+  page.append(tile(text("h2", "What the agents decided"), ...(D.decisions.length ? [
+    made("The four agents work one after the other: Forecast, Alert, Weather Report, Drift. Each choice they make is saved here.", "Saved in the agent decision log in Hopsworks."),
+    pills(["all", ...new Set(D.decisions.map(d => d.agent))].sort(), agent, capital, a => { agent = a; }),
     table(D.decisions.filter(d => agent === "all" || d.agent === agent).map(d => ({ ...d, agent: capital(d.agent), decision: readable(d.decision).replaceAll("_", " ") })),
-      [["time", "Time", "time"], ["agent", "Agent"], ["decision", "Decision"], ["detail", "Detail"]]));
+      [["time", "Time", "time"], ["agent", "Agent"], ["decision", "Decision"], ["detail", "Detail"]])] : [note("The agents have not run yet.")])));
 }
 
 function monitoringPage() {
   const drift = (kind, title, help) => {
-    const rows = D.drift.filter(d => d.drift_type === kind), box = el("section", {}, text("h2", title), text("p", help));
+    const rows = D.drift.filter(d => d.drift_type === kind), box = tile(text("h2", title), text("p", help));
     if (!rows.length) { box.append(note("This check starts after about 2 days of finished forecasts.")); return box; }
     const ratio = rows.map(r => r.score / r.threshold);
     box.append(sideBars(title, rows.map(r => name(r.metric)), ratio, {
@@ -180,23 +187,23 @@ function monitoringPage() {
     small(`Checked ${when(rows.map(r => r.time).sort().at(-1))}. A bar past the line means drift.`));
     return box;
   };
-  page.append(text("h1", "Drift and failures"), made("Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns the team on GitHub and starts a new training.", "Made by the Drift Agent, once a day."), el("div", { className: "two" },
+  page.append(text("h1", "Drift and failures"), tile(made("Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns the team on GitHub and starts a new training.", "Made by the Drift Agent, once a day.")), el("div", { className: "two" },
     drift("data", "Data drift", "Is the weather of the last 7 days unusual for the season? The training data is the comparison."),
     drift("model", "Model drift", "Are recent forecasts worse than usual? The validation error is the comparison.")));
-  page.append(text("h2", "Drift events"), D.drift_events.length
+  page.append(tile(text("h2", "Drift events"), D.drift_events.length
     ? table(D.drift_events.map(d => ({ ...d, metric: name(d.metric) })), [["time", "Time", "time"], ["metric", "Metric"],
       ["drift_type", "Type"], ["score", "Score", "num"], ["threshold", "Limit", "num"], ["action", "What the agent did"]])
-    : note("No drift has been detected."));
+    : note("No drift has been detected.")));
 
-  page.append(text("h2", "LLM calls"), made("The Alert Agent and the Weather Report Agent ask a language model (Groq) to write. If it fails, a fixed text is used.", "Every call is saved."));
-  if (!D.calls.count) page.append(note("No LLM calls yet."));
-  else page.append(el("div", { className: "figures" }, ...[["calls", D.calls.count], ["successful", Math.round(D.calls.success * 100) + "%"],
-    ["typical time", D.calls.seconds.toFixed(1) + " s"], ["failed calls", D.failures.length]].map(([t, v]) => el("div", {}, text("b", v), t))),
-  el("details", {}, text("summary", "Newest calls with prompt and response"), table(D.calls.newest, [["time", "Time", "time"],
-    ["agent", "Agent"], ["status", "Status"], ["prompt", "Prompt", "long"], ["response", "Response", "long"]])));
-  page.append(text("h2", "Failed calls"), D.failures.length
+  page.append(tile(text("h2", "LLM calls"),
+    made("The Alert Agent and the Weather Report Agent ask a language model (Groq) to write. If it fails, a fixed text is used.", "Every call is saved."),
+    ...(D.calls.count ? [el("div", { className: "figures" }, ...[["calls", D.calls.count], ["successful", Math.round(D.calls.success * 100) + "%"],
+      ["typical time", D.calls.seconds.toFixed(1) + " s"], ["failed calls", D.failures.length]].map(([t, v]) => el("div", {}, text("b", v), t))),
+    el("details", {}, text("summary", "Newest calls with prompt and response"), table(D.calls.newest, [["time", "Time", "time"],
+      ["agent", "Agent"], ["status", "Status"], ["prompt", "Prompt", "long"], ["response", "Response", "long"]]))] : [note("No LLM calls yet.")])),
+  tile(text("h2", "Failed calls"), D.failures.length
     ? table(D.failures, [["time", "Time", "time"], ["agent", "Agent"], ["kind", "Kind"], ["error", "Error", "long"]])
-    : note("No failures so far."));
+    : note("No failures so far.")));
 }
 
 function pills(options, current, label, choose) {
@@ -208,43 +215,43 @@ function pills(options, current, label, choose) {
 }
 function metricPills(metrics) {
   if (!metrics.includes(chosen)) chosen = metrics[0];
-  return pills(metrics, chosen, name, m => { chosen = m; });
+  return tile(pills(metrics, chosen, name, m => { chosen = m; }));
 }
 
 function modelsPage() {
   page.append(text("h1", "Models"));
-  if (!D.scores.length) return page.append(note("No training run has been saved yet."));
-  page.append(made(`Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the current one only when it is better. This run: ${when(D.scores[0].time)}.`, "Made by the training pipeline, every day and after drift."),
+  if (!D.scores.length) return page.append(tile(text("p", "No training run has been saved yet.")));
+  page.append(tile(made(`Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the current one only when it is better. This run: ${when(D.scores[0].time)}.`, "Made by the training pipeline, every day and after drift.")),
     metricPills(Object.keys(METRICS).filter(m => D.scores.some(s => s.metric === m))));
   const m = chosen, scores = D.scores.filter(s => s.metric === m).sort((a, b) => a.rmse - b.rmse).map(s => ({ ...s, model: MODELS[s.model] || s.model }));
   const shap = D.shap.filter(s => s.metric === m).sort((a, b) => b.importance - a.importance);
-  const two = el("div", { className: "two" }, el("section", {}, text("h2", `${scores[0].model} had the smallest error`),
+  const two = el("div", { className: "two" }, tile(text("h2", `${scores[0].model} had the smallest error`),
     sideBars("RMSE per model", scores.map(s => s.model), scores.map(s => s.rmse), { xaxis: suffix(m) },
-      { marker: { color: scores.map((s, i) => i ? PALE : SEA), cornerradius: 3 } }, 60 + 40 * scores.length),
+      { marker: { color: scores.map((s, i) => i ? PALE : SUN), cornerradius: 3 } }, 60 + 40 * scores.length),
     table(scores, [["model", "Model"], ["rmse", "RMSE", "num"], ["mae", "MAE", "num"], ["r2", "R²", "num"]]),
     small("The bars show RMSE, the typical error: shorter is better. Yesterday's value means: the same value as 24 hours before." + (m === "wind_direction" ? " R² has no meaning for an angle." : ""))));
-  if (shap.length) two.append(el("section", {}, text("h2", "What drives the forecast"),
+  if (shap.length) two.append(tile(text("h2", "What drives the forecast"),
     sideBars("SHAP values", shap.map(s => capital(readable(s.feature).replace("pm2_5", "PM2.5").replaceAll("_", " "))), shap.map(s => s.importance), {}, {}, 400),
     small(`SHAP values of the ${MODELS[shap[0].model]} model. A longer bar moves the forecast more. If SARIMAX or yesterday's value wins, we explain the best model that uses features.`)));
   page.append(two);
   const h = D.history[m];
-  if (h && m !== "wind_direction") page.append(text("h2", "Forecast against reality"),
+  if (h && m !== "wind_direction") page.append(tile(text("h2", "Forecast against reality"),
     made("Each forecast here used only data from 24 hours before that hour. It fills up to 7 days as the system runs.", "Made from the Forecast Ledger."), key(["What happened"], ["Forecast", true]),
-    chart("Forecast against reality", [line("What happened", h.actual, PAST), line("Forecast", h.forecast, SUN)], { yaxis: suffix(m) }, 320));
+    chart("Forecast against reality", [line("What happened", h.actual, PAST), line("Forecast", h.forecast, SUN)], { yaxis: suffix(m) }, 320)));
 }
 
 function dataPage() {
   const first = at(D.first + "T00:00").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-  page.append(text("h1", "Explore the data"), made(`What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline."), metricPills(Object.keys(D.eda)));
+  page.append(text("h1", "Explore the data"), tile(made(`What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline.")), metricPills(Object.keys(D.eda)));
   const e = D.eda[chosen], names = D.correlation.names.map(n => n === "pm2_5" ? "PM2.5" : name(n));
-  page.append(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, SEA)], { yaxis: suffix(chosen) }, 320),
-    el("div", { className: "three" }, bars("By hour of the day", e.hour.x, e.hour.y, chosen),
+  page.append(tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, SUN)], { yaxis: suffix(chosen) }, 320)),
+    el("div", { className: "thirds" }, bars("By hour of the day", e.hour.x, e.hour.y, chosen),
       bars("By month", e.month.x.map(i => MONTHS[i - 1]), e.month.y, chosen), bars("Hours at each value", e.values.x, e.values.y)),
-    text("h2", "Which values move together"), chart("Correlation", [{ type: "heatmap", x: names, y: names, z: D.correlation.z,
-      zmin: -1, zmax: 1, xgap: 3, ygap: 3, colorscale: [[0, SEA], [0.5, "#f1f3f5"], [1, SUN]], text: D.correlation.z, texttemplate: "%{text}",
+    tile(text("h2", "Which values move together"), chart("Correlation", [{ type: "heatmap", x: names, y: names, z: D.correlation.z,
+      zmin: -1, zmax: 1, xgap: 3, ygap: 3, colorscale: [[0, "#0a4fb0"], [0.5, "rgba(255,255,255,.12)"], [1, "#c2410c"]], text: D.correlation.z, texttemplate: "%{text}", textfont: { color: INK },
       hovertemplate: "%{y} and %{x}: %{z:.2f}<extra></extra>", showscale: false }],
-    { hovermode: "closest", xaxis: { linecolor: "#fff" }, yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  " } }, 460),
-    small("Correlation: 1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link."));
+    { hovermode: "closest", xaxis: { linecolor: CLEAR }, yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  " } }, 460),
+    small("Correlation: 1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link.")));
 }
 
 function howPage() {
@@ -255,19 +262,20 @@ function howPage() {
     ["Weather Report Agent", newest(D.report, "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.", "Every day and after a new alert. Code: agents/report_agent.py. See it on: Forecast"],
     ["Drift Agent", newest(D.drift, "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.", "Every day. Code: agents/drift_agent.py. See it on: Drift and failures"],
     ["Model training", newest(D.scores, "time"), 27, "Trains Ridge, Random forest, SARIMAX and LSTM, compares them with yesterday's value and keeps the best.", "Every day and after drift. Code: training_pipeline. See it on: Models"]];
-  page.append(text("h1", "How it works"), made("AgentWeather runs by itself. Each part below hands its result to the next one.", "All of it runs on GitHub Actions and Hopsworks."),
-    el("div", {}, ...steps.map(([title, time, hours, does, where]) => {
+  page.append(text("h1", "How it works"), tile(made("AgentWeather runs by itself. Each part below hands its result to the next one.", "All of it runs on GitHub Actions and Hopsworks.")),
+    tile( ...steps.map(([title, time, hours, does, where]) => {
       const state = !time ? "wait" : karachiNow() - at(time) > hours * 3600e3 ? "late" : "";
       return el("div", { className: "step" }, text("h3", title), el("div", {}, text("p", does), small(where)),
         el("div", {}, text("div", { "": "Working", late: "Late", wait: "Not started yet" }[state], "state " + state), text("div", time ? "Last: " + when(time) : "", "small")));
-    })), text("h2", "Which model makes which forecast"));
+    })));
   const use = Object.entries(D.in_use || {}).map(([m, u]) => ({ ...u, metric: name(m), model: MODELS[u.model] || "Backup: yesterday's value" }));
-  page.append(use.length ? table(use, [["metric", "Measure"], ["model", "Model in use"], ["version", "Version", "num"], ["error", "Usual error", "num"]])
-    : note("This list appears after the next hourly run."));
+  page.append(tile(text("h2", "Which model makes which forecast"), use.length ? table(use, [["metric", "Measure"], ["model", "Model in use"], ["version", "Version", "num"], ["error", "Usual error", "num"]])
+    : note("This list appears after the next hourly run.")));
 }
 
 // ---------- start ----------
 function render() {
+  drawSky({ data: null });
   const key = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "forecast";
   document.getElementById("nav").replaceChildren(...Object.entries(PAGES).map(([k, [title]]) => {
     const a = el("a", { href: "#" + k, textContent: title });
@@ -281,4 +289,4 @@ addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 fetch(["localhost", "127.0.0.1"].includes(location.hostname) ? "data.json" : DATA_URL)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(data => { D = data; render(); })
-  .catch(() => page.replaceChildren(note("The forecasts could not be loaded right now. Please try again in a few minutes.")));
+  .catch(() => page.replaceChildren(tile(text("p", "The forecasts could not be loaded right now. Please try again in a few minutes."))));

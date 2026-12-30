@@ -8,12 +8,14 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 
 
 CSS = (WEB / "look.css").read_text(encoding="utf8") + """
-[data-testid=stMain] { overflow-x: hidden; }
-[data-testid=stMainBlockContainer] { max-width: 1288px; padding: 3.75rem 24px 4rem; }
-[data-testid=stPlotlyChart] { animation: aw-draw 1.1s .15s ease-out both; }
-[data-testid=stHtml] > .aw { animation: aw-rise .6s ease-out both; }
-[data-testid=stHeading], [data-testid=stMarkdownContainer] { animation: aw-in .6s both; }
-@media (max-width: 700px) { [data-testid=stMainBlockContainer] { padding-inline: 16px; } }"""
+body, #root, .stApp, [data-testid=stAppViewContainer] { background: transparent !important; }
+[data-testid=stHeader] { background: rgba(16, 52, 104, .5); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+[data-testid=stMainBlockContainer] { max-width: 1160px; padding: 5rem 24px 6rem; }
+[data-testid=stPlotlyChart] { animation: aw-draw 1.1s .2s ease-out both; }
+[class*="st-key-tile"] { animation: aw-rise .7s ease-out both; }
+[data-testid=stExpander] details { border: 0; background: none; }
+[data-testid=stHeading] h1 { text-shadow: 0 1px 16px rgba(4, 24, 64, .4); }
+@media (max-width: 700px) { [data-testid=stMainBlockContainer] { padding-inline: 14px; } }"""
 
 
 def html(text):
@@ -70,10 +72,12 @@ def scale(metric, value):
 
 def compass(angle):
     """An arrow that points where the wind goes. The angle says where it comes from."""
-    marks = "".join(f'<text x="{x}" y="{y}" font-size="11" fill="#566375" text-anchor="middle">{t}</text>'
-                    for t, x, y in (("N", 30, 11), ("E", 54, 34), ("S", 30, 58), ("W", 6, 34)))
-    return (f'<svg class="compass" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="17" fill="none" stroke="#d8dee6" stroke-width="2"/>'
-            f'{marks}<path d="M30 44l-6-16h4v-11h4v11h4z" fill="#d9480f" transform="rotate({angle:.0f} 30 30)"/></svg>')
+    ticks = "".join(f'<path d="M60 6v{6 if i % 15 else 10}" stroke="#fff" stroke-opacity="{.45 if i % 15 else 1}" stroke-width="1.4" '
+                    f'transform="rotate({i * 6} 60 60)"/>' for i in range(60))
+    names = "".join(f'<text x="{x}" y="{y}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">{t}</text>'
+                    for t, x, y in (("N", 60, 29), ("E", 95, 64), ("S", 60, 99), ("W", 25, 64)))
+    return (f'<svg class="compass" viewBox="0 0 120 120" aria-hidden="true">{ticks}{names}<g transform="rotate({angle:.0f} 60 60)">'
+            '<path d="M60 18v76" stroke="#ffd76a" stroke-width="3"/><path d="M60 104l-8-15h16z" fill="#ffd76a"/><circle cx="60" cy="16" r="4.5" fill="#ffd76a"/></g></svg>')
 
 
 def made(text, who):
