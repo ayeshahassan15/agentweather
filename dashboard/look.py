@@ -14,6 +14,7 @@ CSS = (WEB / "look.css").read_text(encoding="utf8") + """
 [data-testid=stMain] { container-type: inline-size; }
 [data-testid=stMainBlockContainer] { --side: max(44px, (100cqw - 1200px) / 2); max-width: none; padding: 0 var(--side) 3rem; }
 [data-testid=stHeader] { background: none; } [data-testid=stExpandSidebarButton] { background: #14181c; border-radius: 10px; } [data-testid=stExpandSidebarButton] * { color: #fff; }
+[data-testid=stToolbarActions] { background: #14181c; border-radius: 10px; } [data-testid=stToolbarActions] * { color: #fff !important; } [data-testid=stToolbarActions] svg { fill: #fff; }
 .aw .banner:not(.stage), [class*="st-key-stage"] { margin: 0 calc(-1 * var(--side)) 14px; width: 100cqw; max-width: none; padding: 44px var(--side) 46px; }
 [class*="st-key-stage"] { padding-bottom: 18px; } .aw .stage { background: none; }
 [data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"], .aw .section { animation: aw-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
