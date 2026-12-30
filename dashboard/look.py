@@ -25,6 +25,8 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")) + """
 [data-testid=stMainBlockContainer] { --side: max(32px, (100cqw - 1240px) / 2); max-width: none; padding: 0 var(--side) 3rem; }
 [data-testid=stHeader] { background: none; } [data-testid=stToolbarActions], [data-testid=stExpandSidebarButton] { background: #0a1019; border-radius: 8px; }
 .aw .banner, .st-key-room { margin: 0 calc(-1 * var(--side)) 10px; width: 100cqw; max-width: none; } .aw .banner { padding: 46px var(--side) 44px; }
+.st-key-room { padding-top: 34px; background: #0a1019; }
+/* The space at the top is for the buttons that Streamlit Cloud puts there */
 [data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"] { animation: aw-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
 [class*="st-key-tile"] .story { padding: 8px 8px 0; } [data-testid=stHeading] h2 { padding: 0 0 6px; }
 [data-testid=stExpander] details { border: 0; background: none; }
