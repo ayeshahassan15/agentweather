@@ -144,9 +144,12 @@ because no new model was better.
 | The LLM gave a wrong time for the lowest humidity | Our facts now include the time of both the lowest and the highest value |
 | OpenWeather history did not answer in time for the December gap | The pipeline continued with Open-Meteo, as planned |
 | GitHub started only one hourly run in the first night (scheduled runs can be late or dropped) | The schedule now asks three times per hour, and extra runs stop at once. Missed hours are always filled by the next run |
+| GitHub starts scheduled hourly runs late or skips them | Each run also fills the missed hours. A timer workflow starts the next run about every hour |
+| The dashboard waited forever when the Hopsworks key was missing | It now reads one public data file and needs no key |
+| One page showed an alert as active, another as finished | Both pages now use the present Karachi time |
 | **[TO FILL]** more problems found while running live | |
 
 ## 8. Links
 
 - Repository: https://github.com/ayeshahassan15/agentweather
-- Dashboard: **[TO FILL]**
+- Dashboard: https://agentweather1.streamlit.app

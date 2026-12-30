@@ -1,5 +1,5 @@
 # Streamlit Community Cloud installs only these packages for the dashboard
-streamlit
+streamlit>=1.58
 plotly
 pandas
 numpy

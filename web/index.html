@@ -6,16 +6,19 @@
 <title>AgentWeather Karachi</title>
 <meta name="description" content="24-hour weather and air quality forecasts for Karachi, made by machine learning models and AI agents.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛅</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-cartesian-dist-min@4.4.0/plotly-cartesian.min.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js" type="module"></script>
 </head>
-<body>
+<body class="aw">
 <header>
-  <a class="brand" href="#forecast">⛅ AgentWeather</a>
+  <a class="brand" href="#forecast">AgentWeather</a>
   <nav id="nav" aria-label="Pages"></nav>
 </header>
-<main id="page"><p class="muted">Loading the newest forecasts...</p></main>
+<main id="page"><p class="small">Loading the newest forecasts...</p></main>
 <footer>Values are Open-Meteo estimates for the city, not one weather station. Times are Karachi time.
   <a href="https://github.com/ayeshahassan15/agentweather">Code on GitHub</a></footer>
 </body>

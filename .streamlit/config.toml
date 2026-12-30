@@ -1,9 +1,16 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
+primaryColor = "#1f74b8"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f5f7fa"
-textColor = "#191919"
+secondaryBackgroundColor = "#e8f1f8"
+textColor = "#10233a"
+borderColor = "#d8dee6"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.6rem", "1.6rem", "1.25rem"]
+headingFontWeights = 700
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false

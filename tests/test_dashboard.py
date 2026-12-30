@@ -9,7 +9,7 @@ import requests
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
-PAGES = ["page_forecast", "page_agents", "page_monitoring", "page_models", "page_data"]
+PAGES = ["page_forecast", "page_agents", "page_monitoring", "page_models", "page_data", "page_how"]
 sys.path.append(str(APP.parent))
 
 
@@ -28,7 +28,7 @@ def test_page_opens(backfilled, monkeypatch, page, only_features):
     source = source.replace("@st.cache_data(ttl=10 * 60", "@st.cache_data(ttl=0.001")
     result = AppTest.from_string(source + f"\n{page}()\n", default_timeout=30).run()
     assert not result.exception and not result.error
-    assert result.title
+    assert result.title or page == "page_forecast"   # the forecast page starts with the sky
 
 
 def test_web_export(backfilled):

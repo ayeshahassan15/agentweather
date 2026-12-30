@@ -50,10 +50,15 @@ def build():
     ledger = read_table("forecast_ledger")
     calls, drift = read_table("agent_call_log"), read_table("drift_log")
 
-    forecast, history = {}, {}
+    forecast, history, in_use = {}, {}, {}
     if len(ledger):
         for metric in METRICS:
-            mine = ledger[ledger["metric"] == metric].set_index("target_time").sort_index()["forecast"]
+            mine = ledger[ledger["metric"] == metric].set_index("target_time").sort_index()
+            if len(mine):   # the model behind the newest forecast, and its usual error
+                last = mine.iloc[-1]
+                in_use[metric] = {"model": last["model_name"], "version": int(last["model_version"]),
+                                  "error": None if pd.isna(last["validation_rmse"]) else round(float(last["validation_rmse"]), 2)}
+            mine = mine["forecast"]
             forecast[metric] = series(mine[mine.index > latest])
             done = mine[mine.index.isin(data.index)].iloc[-168:]
             if len(done) > 1:
@@ -76,7 +81,7 @@ def build():
         "latest": f"{latest:%Y-%m-%dT%H:%M}",
         "hours": len(data), "first": f"{data.index.min():%Y-%m-%d}",
         "past": {m: series(data[m].loc[latest - 24 * HOUR:]) for m in METRICS},
-        "forecast": forecast,
+        "forecast": forecast, "in_use": in_use,
         "report": rows(newest(read_table("weather_reports"), "created_at", 1)),
         "alerts": rows(newest(read_table("alerts"), "created_at", 40)),
         "decisions": rows(newest(read_table("agent_decision_log"), "time", 100),

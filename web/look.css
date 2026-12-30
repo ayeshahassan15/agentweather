@@ -1,0 +1,97 @@
+/* The shared look. Both dashboards load this file: the website directly, Streamlit through app.py. */
+.aw { --ink: #10233a; --muted: #566375; --line: #d8dee6; --sea: #1f74b8; --sun: #d9480f;
+  color: var(--ink); font: 16px/1.55 Figtree, "Segoe UI", system-ui, sans-serif; }
+.aw *, .aw *::before { box-sizing: border-box; min-width: 0; }
+.aw p { margin: 0 0 12px; font-size: 16px; }
+.aw h1, .aw h2, .aw h3, .aw h4 { font-family: inherit; color: inherit; font-weight: 700; letter-spacing: -.015em; padding: 0; margin: 0; }
+.aw .small { color: var(--muted); font-size: 14px; }
+
+/* The living sky (sky.js) */
+.aw .sky { position: relative; overflow: hidden; color: #fff; margin-inline: calc(50% - 50vw); background: #1f5f9f; display: flex; flex-direction: column;
+  min-height: min(760px, 92vh); }
+.aw .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: aw-in 1.2s both; }
+.aw .sky-text, .aw .sky-bottom { position: relative; z-index: 1; width: 100%; max-width: 1288px; margin-inline: auto; padding: 36px 24px 0; }
+.aw .sky-text { flex: 1; display: flex; flex-wrap: wrap; gap: 20px 48px; justify-content: space-between; align-items: start; padding-bottom: 150px;
+  text-shadow: 0 1px 12px rgba(5, 14, 38, .35); }
+.aw .sky h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; }
+.aw .sky p { font-size: 18px; margin: 0; } .aw .sky .updated { font-size: 14px; margin-top: 4px; }
+.aw .now { font-size: clamp(92px, 13vw, 150px); font-weight: 600; line-height: 1.02; letter-spacing: -.05em; margin: 4px 0 6px -5px; font-variant-numeric: tabular-nums; }
+.aw .sky-bottom { padding: 18px 24px 20px; }
+.aw .readings { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 20px; font-size: 14px; }
+.aw .readings b { display: block; font-size: 24px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.aw .timeline { position: relative; height: 124px; margin-top: 8px; }
+.aw .track { position: absolute; inset: 0 22px; }
+.aw .track svg { position: absolute; width: 100%; height: 100%; }
+.aw .track polyline { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.aw .temp { position: absolute; transform: translate(-50%, -30px); font-size: 16px; font-weight: 700; }
+.aw .hour { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 13px; white-space: nowrap; }
+.aw .knob { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #ffb347; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.aw .timeline input { position: absolute; inset: 0 11px; width: calc(100% - 22px); height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.aw .timeline:focus-within .knob { outline: 3px solid #fff; outline-offset: 3px; }
+.aw .hint { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; font-size: 14px; }
+.aw .play { font: inherit; font-weight: 600; font-size: 15px; min-height: 40px; min-width: 122px; padding: 6px 18px; border: 0; border-radius: 99px; background: #fff; color: #10233a; cursor: pointer; }
+.aw .play:hover { background: #ffe3bd; } .aw .play:focus-visible { outline: 3px solid #ffb347; outline-offset: 2px; }
+
+/* Movement: parts of a page rise in softly, charts draw from left to right */
+@keyframes aw-in { from { opacity: 0; } }
+@keyframes aw-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes aw-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* An alert, on top of the sky or on its own page */
+.aw .pill { display: inline-block; border-radius: 4px; padding: 2px 10px; font-size: 14px; font-weight: 700; color: #10233a; background: #ffd43b; }
+.aw .pill.warning { background: #ff9f43; } .aw .pill.severe { background: #c92a2a; color: #fff; }
+.aw .sky-alert { text-shadow: none; background: rgba(255, 255, 255, .92); color: var(--ink); border-radius: 10px; padding: 16px 18px; width: min(100%, 370px); }
+.aw .sky-alert p { font-size: 16px; margin: 8px 0 0; }
+.aw .alert { padding: 20px 0 8px; border-top: 2px solid var(--ink); }
+.aw .alert h3 { font-size: 22px; margin: 8px 0 2px; }
+.aw h4 { font-size: 16px; margin-bottom: 4px; }
+.aw .three { display: grid; gap: 16px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-top: 14px; }
+
+/* The news report, set like a newspaper */
+.aw .report { display: grid; gap: 16px 56px; grid-template-columns: 5fr 7fr; padding: 40px 0 28px; }
+.aw .report h2 { font-size: clamp(30px, 4vw, 46px); line-height: 1.05; text-wrap: balance; }
+.aw .report p { font-size: 18px; max-width: 66ch; } .aw .report .small { font-size: 14px; margin-top: 10px; }
+
+/* One metric: a rule, the name, the number now, the range. The chart sits under it. */
+.aw .metric { margin-top: 22px; border-top: 2px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 4px 16px; align-items: end; }
+.aw .metric h3 { font-size: 17px; line-height: 1.3; }
+.aw .metric .big { font-size: 38px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+.aw .metric .big span { font-size: 16px; font-weight: 600; letter-spacing: 0; margin-left: 8px; }
+.aw .metric .range { text-align: right; font-size: 14px; color: var(--muted); } .aw .metric .range b { color: var(--sun); display: block; font-size: 17px; }
+.aw .key { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: center; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+.aw .key i { display: inline-block; width: 22px; height: 3px; border-radius: 2px; background: #7b8794; vertical-align: middle; margin-right: 7px; }
+.aw .key i.sun { background: var(--sun); }
+
+/* Large figures in one row, and tables */
+.aw .figures { display: flex; flex-wrap: wrap; gap: 12px 56px; margin: 4px 0 12px; }
+.aw .figures b { display: block; font-size: 38px; line-height: 1.15; letter-spacing: -.03em; }
+.aw .rows { overflow: auto; max-height: 560px; border-top: 2px solid var(--ink); margin-bottom: 12px; }
+.aw table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 0; }
+.aw th, .aw td { text-align: left; padding: 9px 20px 9px 0; border: 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.aw th { position: sticky; top: 0; background: #fff; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.aw td.num, .aw th.num { text-align: right; font-variant-numeric: tabular-nums; } .aw td.time { white-space: nowrap; }
+.aw td.long { min-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aw .fine { padding: 14px 18px; border-radius: 8px; background: #e8f1f8; margin: 0 0 16px; }
+
+/* A colour scale with a marker, and a compass */
+.aw .scale { position: relative; height: 8px; border-radius: 4px; margin: 14px 0 2px; }
+.aw .scale i { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); }
+.aw .compass { width: 54px; height: 54px; flex: none; }
+
+/* What makes this page, and the How it works page */
+.aw .made { color: var(--muted); font-size: 16px; max-width: 80ch; margin: 0 0 18px; }
+.aw .made b { color: var(--ink); }
+.aw .step { display: grid; grid-template-columns: 200px 1fr 210px; gap: 4px 32px; padding: 20px 0; border-top: 1px solid var(--line); }
+.aw .step:first-child { border-top: 2px solid var(--ink); }
+.aw .step h3 { font-size: 20px; line-height: 1.25; } .aw .step p { margin: 0 0 4px; max-width: 64ch; }
+.aw .state { font-weight: 700; } .aw .state::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; background: #2b8a3e; }
+.aw .state.late::before { background: #f08c00; } .aw .state.wait::before { background: #9aa7b4; }
+
+@media (max-width: 700px) {
+  .aw .sky-text { padding: 24px 16px 130px; } .aw .sky-bottom { padding: 14px 16px 18px; }
+  .aw .readings { grid-template-columns: repeat(3, auto); font-size: 13px; } .aw .readings b { font-size: 19px; }
+  .aw .hour { font-size: 12px; } .aw .temp { font-size: 14px; }
+  .aw .report { grid-template-columns: 1fr; padding-top: 28px; } .aw .report p { font-size: 17px; }
+  .aw .step { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .aw *, [data-testid] * { animation: none !important; transition: none !important; } }
