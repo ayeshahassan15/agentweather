@@ -1,20 +1,20 @@
 [theme]
 base = "light"
-primaryColor = "#1f5f9e"
-backgroundColor = "#f4f7fb"
+primaryColor = "#1c74a8"
+backgroundColor = "#f6f8fa"
 secondaryBackgroundColor = "#ffffff"
-textColor = "#14233b"
-borderColor = "#dbe4ef"
+textColor = "#191e23"
+borderColor = "#dde4e8"
 baseRadius = "12px"
-font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap, sans-serif"
-headingFontSizes = ["2.1rem", "1.25rem", "1.1rem"]
+font = "'Hanken Grotesk':https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.1rem", "1.2rem", "1.1rem"]
 headingFontWeights = [700, 700, 700]
 
 [theme.sidebar]
-backgroundColor = "#0f2038"
-secondaryBackgroundColor = "#1d3558"
-textColor = "#d3deec"
-borderColor = "#1d3558"
+backgroundColor = "#1b2025"
+secondaryBackgroundColor = "#30363c"
+textColor = "#c8cbce"
+borderColor = "#30363c"
 
 [client]
 toolbarMode = "minimal"

@@ -1,11 +1,11 @@
 # All charts in one style: thin lines, light grid, one colour per meaning:
-# orange = forecast, blue = measured (or the best), pale blue = everything else, red = drift.
+# blue = forecast (or the best), grey = measured, pale grey = everything else, red = drift.
 # The charts have no background, because they sit on white cards.
 import pandas as pd
 import plotly.graph_objects as go
 
-BLUE, ORANGE, PALE, RED = "#1f6fb2", "#d9701a", "#b7cbe1", "#c8372d"
-INK, MUTED, GRID, AXIS = "#14233b", "#52647e", "#e4ebf3", "#93a5bd"
+BLUE, GREY, PALE, RED = "#1c74a8", "#68707f", "#c3ced7", "#c8372d"
+INK, MUTED, GRID, AXIS = "#191e23", "#5c676f", "#e1e7eb", "#8a93a3"
 CLEAR = "rgba(0,0,0,0)"
 DIVERGING = [[0, "#5b9bd5"], [0.5, "#f3f6fa"], [1, "#eb9a5b"]]
 
@@ -13,7 +13,7 @@ DIVERGING = [[0, "#5b9bd5"], [0.5, "#f3f6fa"], [1, "#eb9a5b"]]
 def _style(fig, height, unit=""):
     fig.update_layout(
         height=height, margin={"l": 0, "r": 8, "t": 12, "b": 0}, plot_bgcolor=CLEAR, paper_bgcolor=CLEAR,
-        font={"color": MUTED, "size": 13, "family": "Plus Jakarta Sans, sans-serif"}, hoverlabel={"bgcolor": "#0f2038", "font": {"color": "#ffffff"}}, hovermode="x unified", bargap=0.2,
+        font={"color": MUTED, "size": 13, "family": "Hanken Grotesk, sans-serif"}, hoverlabel={"bgcolor": "#1b2025", "font": {"color": "#ffffff"}}, hovermode="x unified", bargap=0.2,
         showlegend=False,
     )
     fig.update_xaxes(showgrid=False, linecolor=AXIS, automargin=True, fixedrange=True)
@@ -23,17 +23,17 @@ def _style(fig, height, unit=""):
 
 
 def past_and_forecast(past, future, unit, is_rain=False, error=None, limit=None, is_angle=False):
-    """Past values (blue) and forecasts (orange) on one time axis. error: how far off the model usually is."""
+    """Past values (grey) and forecasts (blue) on one time axis. error: how far off the model usually is."""
     fig = go.Figure()
     line = future if is_angle else pd.concat([past.tail(1), future])   # no gap between the two lines
     if error:
         low, high = (future - error).clip(lower=min(0, past.min())), (future + error).clip(upper=limit)
         fig.add_scatter(x=[*high.index, *low.index[::-1]], y=[*high, *low[::-1]], fill="toself", mode="none",
-                        fillcolor="rgba(217,112,26,.15)", hoverinfo="skip")
-    for name, s, color in (("Forecast", line, ORANGE), ("Last 24 hours", past, BLUE)):
+                        fillcolor="rgba(28,116,168,.13)", hoverinfo="skip")
+    for name, s, color in (("Forecast", line, BLUE), ("Measured", past, GREY)):
         fig.add_scatter(x=s.index, y=s, name=name, mode="markers" if is_angle else "lines",
                         line={"width": 2.5, "color": color}, marker={"size": 8, "color": color}, hovertemplate="%{y:.1f}")
-    _style(fig, 350, unit)
+    _style(fig, 320, unit)
     fig.update_xaxes(dtick=12 * 3600e3, tickformat="%H:%M\n%a %d")
     fig.add_vline(x=past.index[-1], line={"color": AXIS, "width": 1, "dash": "dot"})
     if is_angle:   # 359° and 1° are neighbours, so dots and not a line
@@ -48,7 +48,7 @@ def past_and_forecast(past, future, unit, is_rain=False, error=None, limit=None,
 def lines(series, unit="", height=320):
     """series: {name: pandas Series}, at most two."""
     fig = go.Figure()
-    colors = (BLUE, ORANGE)
+    colors = (GREY, BLUE) if len(series) > 1 else (BLUE,)
     for (name, s), color in zip(series.items(), colors):
         fig.add_scatter(x=s.index, y=s, name=name, mode="lines", line={"width": 2.5, "color": color},
                         hovertemplate="%{y:.1f}")

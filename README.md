@@ -34,7 +34,7 @@ flowchart LR
 | `training_pipeline/` | Naive, Ridge, Random Forest, SARIMAX, LSTM, scoring, SHAP, Model Registry |
 | `agents/` | Forecast, Alert, Weather Report and Drift agents in one LangGraph graph (`graph.py`) |
 | `dashboard/` | Streamlit app, and `export_web.py`, which writes the data file for the website |
-| `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys. `sky.js` and `look.css` give both dashboards the same look |
+| `web/` | Light website version of the dashboard, hosted on Vercel. It reads one public data file and needs no keys. `look.css` gives both dashboards the same look |
 | `notebooks/` | EDA |
 | `tests/` | Tests of the whole system on made-up data, with no internet or keys needed |
 | `.github/workflows/` | `hourly.yml` (features and agents), `train.yml` (daily, and when drift is found) |

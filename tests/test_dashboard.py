@@ -28,7 +28,7 @@ def test_page_opens(backfilled, monkeypatch, page, only_features):
     source = source.replace("@st.cache_data(ttl=10 * 60", "@st.cache_data(ttl=0.001")
     result = AppTest.from_string(source + f"\n{page}()\n", default_timeout=30).run()
     assert not result.exception and not result.error
-    assert result.title or page == "page_forecast"   # the forecast page starts with the sky (sky.js)
+    assert any("<h1>" in part.proto.body for part in result.get("html"))   # the banner
 
 
 def test_web_export(backfilled):
