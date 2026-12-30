@@ -71,15 +71,8 @@ function outlook(current, future, rain) {
     .map(([v, word]) => [future.x[future.y.indexOf(v)], word, v]).sort((a, b) => a[0] < b[0] ? -1 : 1)[0];
   return next ? `${sky}, ${next[1]} to ${next[2].toFixed(0)}°C by ${next[0].slice(11)}` : sky + ", temperature stays about the same";
 }
-// The dark box at the top of every page. numbers: [[value, words]], the first one is the biggest.
-function banner(title, t, who, date, numbers) {
-  return el("section", { className: "banner" }, date ? text("div", date, "date") : null, text("h1", title), el("p", {}, t, who ? " " : "", who ? text("b", who) : null),
-    numbers ? el("div", { className: "numbers" }, ...numbers.map(([v, words]) => el("div", {}, text("b", v), text("span", words)))) : null);
-}
-function card(title, value, u, about) {
-  return el("section", { className: "tile card" }, text("div", title, "label"),
-    el("div", { className: "big" + (/^[A-Z]/.test(value) ? " words" : "") }, value, text("small", u)), text("div", about, "small"));
-}
+// The dark top of a page
+const banner = (title, t, who) => el("section", { className: "banner" }, text("h1", title), el("p", {}, t, who ? " " : "", who ? text("b", who) : null));
 const section = (title, t) => el("div", { className: "section" }, text("h2", title), text("p", t));
 const made = (t, who) => el("p", { className: "made" }, t + " ", text("b", who));
 
@@ -88,7 +81,7 @@ function chart(title, traces, layout = {}, height = 260) {
   const box = el("div", { className: "chart", role: "img", ariaLabel: title });
   const { xaxis, yaxis, ...rest } = layout;
   requestAnimationFrame(() => Plotly.newPlot(box, traces, {
-    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#1b2025", font: { color: "#fff" } },
+    height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#14181c", font: { color: "#fff" } },
     font: { family: "Hanken Grotesk, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
     xaxis: { showgrid: false, linecolor: AXIS, zeroline: false, automargin: true, fixedrange: true, ...xaxis },
     yaxis: { gridcolor: GRID, zeroline: false, automargin: true, fixedrange: true, nticks: 5, ...yaxis }, ...rest,

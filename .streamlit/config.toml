@@ -1,19 +1,19 @@
 [theme]
 base = "light"
 primaryColor = "#1c74a8"
-backgroundColor = "#f6f8fa"
+backgroundColor = "#f1f4f7"
 secondaryBackgroundColor = "#ffffff"
 textColor = "#191e23"
 borderColor = "#dde4e8"
 baseRadius = "12px"
-font = "'Hanken Grotesk':https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap, sans-serif"
-headingFontSizes = ["2.1rem", "1.2rem", "1.1rem"]
-headingFontWeights = [700, 700, 700]
+font = "'Hanken Grotesk':https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.1rem", "1.3rem", "1.1rem"]
+headingFontWeights = [600, 600, 600]
 
 [theme.sidebar]
-backgroundColor = "#1b2025"
+backgroundColor = "#14181c"
 secondaryBackgroundColor = "#30363c"
-textColor = "#c8cbce"
+textColor = "#dfe4e8"
 borderColor = "#30363c"
 
 [client]

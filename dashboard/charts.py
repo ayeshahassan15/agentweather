@@ -4,8 +4,8 @@
 import pandas as pd
 import plotly.graph_objects as go
 
-BLUE, GREY, PALE, RED = "#1c74a8", "#68707f", "#c3ced7", "#c8372d"
-INK, MUTED, GRID, AXIS = "#191e23", "#5c676f", "#e1e7eb", "#8a93a3"
+BLUE, GREY, PALE, RED = "#1c74a8", "#7b8791", "#c3ced7", "#c8372d"
+INK, MUTED, GRID, AXIS = "#191e23", "#55626c", "#e9eef1", "#c9d2d9"
 CLEAR = "rgba(0,0,0,0)"
 DIVERGING = [[0, "#5b9bd5"], [0.5, "#f3f6fa"], [1, "#eb9a5b"]]
 
@@ -13,7 +13,7 @@ DIVERGING = [[0, "#5b9bd5"], [0.5, "#f3f6fa"], [1, "#eb9a5b"]]
 def _style(fig, height, unit=""):
     fig.update_layout(
         height=height, margin={"l": 0, "r": 8, "t": 12, "b": 0}, plot_bgcolor=CLEAR, paper_bgcolor=CLEAR,
-        font={"color": MUTED, "size": 13, "family": "Hanken Grotesk, sans-serif"}, hoverlabel={"bgcolor": "#1b2025", "font": {"color": "#ffffff"}}, hovermode="x unified", bargap=0.2,
+        font={"color": MUTED, "size": 13, "family": "Hanken Grotesk, sans-serif"}, hoverlabel={"bgcolor": "#14181c", "font": {"color": "#ffffff"}}, hovermode="x unified", bargap=0.2,
         showlegend=False,
     )
     fig.update_xaxes(showgrid=False, linecolor=AXIS, automargin=True, fixedrange=True)
@@ -22,26 +22,66 @@ def _style(fig, height, unit=""):
     return fig
 
 
+def _soft(rgb, strength):
+    return f"rgba({rgb},{strength})"
+
+
+def _two_lines(fig, past, future, error, limit, blue, grey, bottom):
+    """The measured line, the forecast line, the usual error around it and a soft colour under both. blue and grey: "r,g,b"."""
+    ahead = pd.concat([past.tail(1), future])   # no gap between the two lines
+    curve = {"shape": "spline", "smoothing": 0.6}
+    if error:
+        off = pd.Series(error, index=ahead.index)
+        off.iloc[0] = 0
+        low, high = (ahead - off).clip(lower=None if bottom else 0), (ahead + off).clip(upper=limit)
+        fig.add_scatter(x=low.index, y=low, mode="lines", line={"width": 0, **curve}, hoverinfo="skip")
+        fig.add_scatter(x=high.index, y=high, mode="lines", line={"width": 0, **curve}, fill="tonexty", fillcolor=_soft(blue, 0.15), hoverinfo="skip")
+    for name, s, rgb, strength in (("Measured", past, grey, 0.12), ("Forecast", ahead, blue, 0.28)):
+        fig.add_scatter(x=s.index, y=s, name=name, mode="lines", line={"width": 3 if rgb == blue else 2.5, "color": f"rgb({rgb})", **curve}, hovertemplate="%{y:.1f}",
+                        fill="tozeroy", fillgradient={"type": "vertical", "start": bottom, "stop": float(max(past.max(), future.max())), "colorscale": [[0, _soft(rgb, 0)], [1, _soft(rgb, strength)]]})
+
+
+def _now(fig, past, future, blue, grey, back):
+    """Where the measured hours end and the forecast begins."""
+    time, value = past.index[-1], past.iloc[-1]
+    fig.add_vline(x=time, line={"color": grey, "width": 1, "dash": "dot"})
+    for text, anchor, color, shift in (("Measured", "right", grey, -8), ("Forecast", "left", blue, 8)):
+        fig.add_annotation(x=time, y=1, yref="paper", yanchor="bottom", xanchor=anchor, xshift=shift, text=text, showarrow=False, font={"color": color, "size": 13})
+    fig.add_scatter(x=[time], y=[value], mode="markers", marker={"size": 11, "color": back, "line": {"color": blue, "width": 3}}, hoverinfo="skip", cliponaxis=False)
+    fig.update_xaxes(dtick=12 * 3600e3, tickformat="%H:%M\n%a", range=[past.index[0], future.index[-1]])
+    fig.update_layout(margin_t=30)
+
+
+def stage(past, future, error=None):
+    """The temperature line on the dark top of the forecast page."""
+    blue, grey, both = "143,208,247", "170,184,194", pd.concat([past, future])
+    room = max(error or 0, 1) * 2
+    fig = _style(go.Figure(), 270)
+    _two_lines(fig, past, future, error, None, blue, grey, float(both.min() - room))
+    _now(fig, past, future, f"rgb({blue})", "#b9c9d5", "#1d3a4e")
+    for time, place in ((future.idxmax(), "top center"), (future.idxmin(), "bottom center")):
+        fig.add_scatter(x=[time], y=[future[time]], mode="markers+text", text=f"{future[time]:.0f}°", textposition=place, textfont={"color": "#fff", "size": 17},
+                        marker={"size": 9, "color": "#1d3a4e", "line": {"color": f"rgb({blue})", "width": 3}}, hoverinfo="skip", cliponaxis=False)
+    fig.update_yaxes(visible=False, range=[both.min() - room, both.max() + room])
+    fig.update_xaxes(linecolor="rgba(255,255,255,.28)", tickfont={"color": "#b9c9d5"})
+    fig.update_layout(margin_r=0, hoverlabel={"bgcolor": "#ffffff", "font": {"color": INK}})
+    return fig
+
+
 def past_and_forecast(past, future, unit, is_rain=False, error=None, limit=None, is_angle=False):
     """Past values (grey) and forecasts (blue) on one time axis. error: how far off the model usually is."""
-    fig = go.Figure()
-    line = future if is_angle else pd.concat([past.tail(1), future])   # no gap between the two lines
-    if error:
-        low, high = (future - error).clip(lower=min(0, past.min())), (future + error).clip(upper=limit)
-        fig.add_scatter(x=[*high.index, *low.index[::-1]], y=[*high, *low[::-1]], fill="toself", mode="none",
-                        fillcolor="rgba(28,116,168,.13)", hoverinfo="skip")
-    for name, s, color in (("Forecast", line, BLUE), ("Measured", past, GREY)):
-        fig.add_scatter(x=s.index, y=s, name=name, mode="markers" if is_angle else "lines",
-                        line={"width": 2.5, "color": color}, marker={"size": 8, "color": color}, hovertemplate="%{y:.1f}")
-    _style(fig, 320, unit)
-    fig.update_xaxes(dtick=12 * 3600e3, tickformat="%H:%M\n%a %d")
-    fig.add_vline(x=past.index[-1], line={"color": AXIS, "width": 1, "dash": "dot"})
+    fig = _style(go.Figure(), 370, unit)
     if is_angle:   # 359° and 1° are neighbours, so dots and not a line
+        for name, s, color in (("Measured", past, GREY), ("Forecast", future, BLUE)):
+            fig.add_scatter(x=s.index, y=s, name=name, mode="markers", marker={"size": 8, "color": color}, hovertemplate="%{y:.0f}")
         fig.update_yaxes(range=[-8, 368], tickvals=[0, 90, 180, 270, 360], ticktext=["North", "East", "South", "West", "North"], ticksuffix="  ")
-    elif min(past.min(), future.min()) >= 0:
-        fig.update_yaxes(rangemode="tozero" if past.max() < 15 else "normal")
-    if is_rain:   # a dry day is a flat line at 0: show 0 to 1 mm, not -1 to 1
-        fig.update_yaxes(range=[0, max(1, past.max() * 1.1, (future.max() + (error or 0)) * 1.1)])
+    else:
+        highest, lowest = max(past.max(), future.max()), min(past.min(), future.min())
+        room = max(error or 0, (highest - lowest) * 0.12, 0.9 if is_rain else 0.2)
+        bottom = float(lowest - room) if unit == "°C" else 0.0   # only the temperature does not start at 0
+        _two_lines(fig, past, future, error, limit, "28,116,168", "123,135,145", bottom)
+        fig.update_yaxes(range=[bottom, min(highest + room, limit or float("inf"))])
+    _now(fig, past, future, BLUE, MUTED, "#ffffff")
     return fig
 
 

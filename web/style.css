@@ -1,6 +1,6 @@
 /* Only the website. The parts shared with Streamlit are in look.css; this file loads after it and refines them. */
 * { box-sizing: border-box; }
-.aw { --pad: 44px; --sky: #8fd0f7; --soft: #55626c; --line: #e3e9ed; }
+.aw { --pad: 44px; }
 body { margin: 0; background: linear-gradient(90deg, #14181c 252px, #f1f4f7 252px); display: grid; grid-template-columns: 252px minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 100vh; -webkit-font-smoothing: antialiased; }
 
 /* The menu. It has the same charcoal as the top of the page, so both read as one dark surface. */
@@ -18,23 +18,10 @@ nav a:not([aria-current]):hover { background: #1f262c; }
 main { width: 100%; }
 #page { display: grid; gap: 20px; align-content: start; grid-template-columns: minmax(0, 1fr); padding: 0 max(var(--pad), (100% - 1200px) / 2) 36px; }
 #page > * { animation: aw-rise .7s cubic-bezier(.2, .7, .2, 1) both; } #page > :nth-child(2) { animation-delay: .08s; } #page > :nth-child(n+3) { animation-delay: .16s; }
-.aw .banner { margin: 0 calc(-1 * max(var(--pad), (100vw - 252px - 1200px) / 2)) 14px; padding: 44px max(var(--pad), (100vw - 252px - 1200px) / 2) 46px; border-radius: 0; box-shadow: none; animation: none;
-  background: radial-gradient(90% 150% at 88% -20%, #2f80b4 0%, rgba(38, 104, 148, .72) 32%, rgba(28, 62, 86, .3) 62%, transparent 85%), linear-gradient(180deg, #14181c, #17222b); }
-.aw .banner h1 { font-weight: 600; font-size: clamp(30px, 3.4vw, 42px); } .aw .banner > p { font-size: 17px; line-height: 1.55; max-width: 68ch; margin-top: 12px; }
-
-/* The top of the forecast page */
-.aw .stage { padding-bottom: 14px; }
-.stage .top { display: flex; justify-content: space-between; align-items: end; gap: 28px 60px; flex-wrap: wrap; }
-.aw .stage h1 { font-size: 25px; letter-spacing: -.02em; } .stage .hour { color: #b9c9d5; font-size: 16px; margin-top: 3px; font-variant-numeric: tabular-nums; }
-.degrees { font-size: clamp(96px, 11.5vw, 156px); font-weight: 300; line-height: .95; letter-spacing: -.065em; margin: 26px 0 10px -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.degrees sup { font-size: .3em; font-weight: 400; letter-spacing: -.02em; vertical-align: top; position: relative; top: .22em; margin-left: .28em; color: var(--sky); line-height: 1; }
-.aw .stage .said { font-size: 21px; color: #fff; margin: 0; letter-spacing: -.01em; }
-.facts { display: grid; margin: 0; width: min(100%, 330px); }
-.facts div { display: grid; grid-template-columns: 1fr auto; padding: 13px 0; border-top: 1px solid rgba(255, 255, 255, .17); } .facts div:first-child { border: 0; }
-.facts dt { font-weight: 500; } .facts dd { margin: 0; grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 34px; font-weight: 400; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
-.facts span { color: #b9c9d5; font-size: 14px; }
+.aw .banner { margin: 0 calc(-1 * max(var(--pad), (100vw - 252px - 1200px) / 2)) 14px; padding: 44px max(var(--pad), (100vw - 252px - 1200px) / 2) 46px; animation: none; }
 
 /* The line chart, on white and on dark */
+.aw .stage { padding-bottom: 14px; }
 .plotbox { position: relative; border-radius: 8px; touch-action: pan-y; cursor: crosshair; --was: #7b8791; --next: #1c74a8; --text: #55626c; --cursor: #14181c; --cursortext: #fff; --back: #fff; }
 .stage .plotbox { margin-top: 26px; --was: rgba(255, 255, 255, .62); --next: #8fd0f7; --text: #b9c9d5; --cursor: #fff; --cursortext: #14181c; --back: #1d3a4e; }
 .plotbox:focus-visible { outline: 3px solid #5aaee0; outline-offset: 4px; }
@@ -52,11 +39,6 @@ main { width: 100%; }
 .plot > text, .peak { transition: opacity .2s; } .reading > .ahead, .reading .peaktext, .reading .peak { opacity: .35; }
 @keyframes pulse { from { transform: scale(1); opacity: .5; } 70%, to { transform: scale(4); opacity: 0; } }
 
-/* White surfaces */
-.aw .tile { border: 0; border-radius: 16px; padding: 26px 28px; box-shadow: 0 1px 2px rgba(20, 35, 48, .06), 0 18px 40px -28px rgba(20, 45, 66, .35); }
-.aw .tile > h2 { font-size: 21px; font-weight: 600; } .aw h3 { font-weight: 600; font-size: 19px; }
-.aw .section { margin-top: 14px; } .aw .section h2 { font-size: 27px; font-weight: 600; letter-spacing: -.025em; } .aw .section p { font-size: 16px; }
-
 /* All measures at the left, the chosen one at the right */
 .aw .explorer { display: grid; grid-template-columns: minmax(330px, 38%) minmax(0, 1fr); padding: 0; overflow: hidden; }
 .measures { padding: 12px; border-right: 1px solid var(--line); display: grid; align-content: space-between; }
@@ -71,14 +53,6 @@ main { width: 100%; }
 /* The report, the four parts of the day, the alert state */
 .two { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
 .wide { display: grid; gap: 20px; grid-template-columns: 1.35fr 1fr; } .stack { display: grid; gap: 20px; grid-template-rows: auto 1fr; }
-.aw .story { padding: 36px 40px 30px; display: flex; flex-direction: column; } .aw .story h2 { font-size: 33px; line-height: 1.15; letter-spacing: -.03em; margin-bottom: 18px; text-wrap: balance; }
-.aw .story p { font-size: 17px; line-height: 1.65; margin-bottom: 14px; max-width: 62ch; } .aw .story .small { font-size: 14px; margin: auto 0 0; padding-top: 10px; }
-.parts { margin-top: 8px; } .parts > div { display: grid; grid-template-columns: 104px 1fr; gap: 0 16px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); } .parts > div:first-child { border: 0; } .parts > div:last-child { padding-bottom: 0; }
-.parts b { display: block; font-weight: 600; } .parts > div > div:first-child { grid-row: 1 / 3; } .parts > div > div:first-child span, .parts small { color: var(--soft); font-size: 13.5px; }
-.span { display: grid; grid-template-columns: 30px 1fr 30px; gap: 8px; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; } .span > span:last-child { text-align: right; }
-.track { height: 6px; border-radius: 3px; background: #e6ecf0; position: relative; } .track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: linear-gradient(90deg, #6fb5df, #1c74a8); animation: grow 1s .5s cubic-bezier(.2, .7, .2, 1) both; transform-origin: left; }
-.parts small { padding-left: 38px; }
-@keyframes grow { from { transform: scaleX(0); } }
 
 /* The other pages */
 .tile > .pills + h2 { margin-top: 18px; } .thirds { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
@@ -98,7 +72,6 @@ footer { padding: 0 max(var(--pad), (100% - 1200px) / 2) 36px; } footer a { colo
   .aw { --pad: 18px; } body { display: block; background: #f1f4f7; } .aw header p { display: none; } nav a small { display: none; }
   header { position: sticky; top: 0; z-index: 5; padding: 12px 10px 8px; } .brand { padding: 0 10px 8px; font-size: 18px; }
   nav { display: flex; overflow-x: auto; scrollbar-width: none; } nav a { flex: none; padding: 7px 12px; font-size: 14.5px; }
-  .aw .banner { margin-inline: calc(-1 * var(--pad)); padding: 26px var(--pad) 28px; } .aw .stage { padding-bottom: 8px; } .aw .stage .said { font-size: 18px; } .degrees { margin-top: 18px; }
-  .facts { width: 100%; } .facts div { padding: 10px 0; } .facts dd { font-size: 28px; }
-  .aw .tile { padding: 20px 18px; } .aw .explorer { padding: 0; } .view { padding: 20px 16px; } .aw .story { padding: 26px 20px; } .aw .story h2 { font-size: 27px; } .aw .story p { font-size: 16px; } .aw .section h2 { font-size: 23px; }
+  .aw .banner { margin-inline: calc(-1 * var(--pad)); padding: 26px var(--pad) 28px; } .aw .stage { padding-bottom: 8px; }
+  .aw .explorer { padding: 0; } .view { padding: 20px 16px; }
 }
