@@ -143,6 +143,7 @@ because no new model was better.
 | Two of six writing jobs failed inside Hopsworks when many ran at once | Failed jobs are started again automatically, up to two times |
 | The LLM gave a wrong time for the lowest humidity | Our facts now include the time of both the lowest and the highest value |
 | OpenWeather history did not answer in time for the December gap | The pipeline continued with Open-Meteo, as planned |
+| GitHub started only one hourly run in the first night (scheduled runs can be late or dropped) | The schedule now asks three times per hour, and extra runs stop at once. Missed hours are always filled by the next run |
 | **[TO FILL]** more problems found while running live | |
 
 ## 8. Links

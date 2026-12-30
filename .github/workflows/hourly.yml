@@ -2,7 +2,9 @@ name: Hourly pipeline and agents
 
 on:
   schedule:
-    - cron: "12 * * * *"   # every hour at minute 12 (GitHub is busiest at minute 0)
+    # GitHub often starts scheduled runs late or drops them, so we ask three times per hour.
+    # The first job below stops the extra runs when this hour is already done.
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:       # adds a "Run workflow" button
 
 permissions:
@@ -14,7 +16,30 @@ concurrency:
   group: hourly    # never two hourly runs at the same time
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.look.outputs.needed }}
+    steps:
+      - id: look
+        name: Is this hour already done?
+        env:
+          URL: https://raw.githubusercontent.com/${{ github.repository }}/dashboard-data/data.json
+        run: |
+          this_hour=$(TZ=Asia/Karachi date +%Y-%m-%dT%H:00)
+          newest=$(curl -sf "$URL" | jq -r .latest || echo none)
+          echo "this hour: $this_hour, newest data: $newest"
+          # a run started by hand always runs
+          if [ "$newest" = "$this_hour" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "needed=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=yes" >> "$GITHUB_OUTPUT"
+          fi
+
   run:
+    needs: check
+    if: needs.check.outputs.needed == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
