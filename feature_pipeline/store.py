@@ -35,12 +35,6 @@ def get_project():
     return _connection[0]
 
 
-def forget_connection():
-    """Log in again at the next call (the dashboard uses this if a connection got old)."""
-    global _connection
-    _connection = None
-
-
 def _feature_store():
     get_project()
     return _connection[1]

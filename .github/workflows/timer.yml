@@ -1,0 +1,46 @@
+name: Hourly timer
+
+# GitHub's own schedule often skips runs. This timer starts the hourly job, waits, and starts itself again.
+# The waiting is done by the "hourly-timer" environment (Settings > Environments > Wait timer: 58 minutes),
+# so no computer is kept busy while it waits.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */3 * * *"   # starts the timer again if it ever stops
+
+permissions:
+  actions: write
+
+concurrency:
+  group: timer   # one timer runs, at most one waits behind it
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  start-hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      started: ${{ steps.go.outputs.started }}
+    steps:
+      - id: go
+        run: |
+          gh workflow run hourly.yml --ref main
+          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  wait-and-repeat:
+    needs: start-hourly
+    environment: hourly-timer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          waited=$(( ($(date +%s) - ${{ needs.start-hourly.outputs.started }}) / 60 ))
+          echo "waited $waited minutes"
+          if [ "$waited" -lt 40 ]; then
+            echo "::warning::The wait timer of the hourly-timer environment is not set, so the timer stops here."
+            exit 0
+          fi
+          gh workflow run timer.yml --ref main

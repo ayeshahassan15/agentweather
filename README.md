@@ -24,8 +24,8 @@ flowchart LR
     end
     F -->|forecasts and logs| C
     J -->|drift found| D
-    C --> K[Streamlit dashboard]
-    C -->|one data file every hour| L[Website on Vercel]
+    C -->|one data file every hour| K[Streamlit dashboard]
+    C -->|the same file| L[Website on Vercel]
 ```
 
 | Folder | What is inside |
@@ -64,7 +64,7 @@ python -m pytest tests                            # tests (about 3 minutes)
 ```
 
 On GitHub, the same three keys are saved under **Settings → Secrets and variables → Actions**.
-The dashboard only needs `HOPSWORKS_API_KEY`.
+The dashboards need no keys: they read one public data file that the hourly job writes.
 
 ## Tables in the Feature Store
 

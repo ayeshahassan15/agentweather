@@ -1,19 +1,21 @@
 # AgentWeather dashboard. Run it with:  streamlit run dashboard/app.py
-# It only reads tables from Hopsworks. All the work is done by the hourly and daily jobs.
+# It shows the data file that the hourly job makes from Hopsworks (see export_web.py).
+# So it opens fast and needs no keys.
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parents[1]
-for folder in ("feature_pipeline", "dashboard"):
-    if str(ROOT / folder) not in sys.path:
-        sys.path.append(str(ROOT / folder))
+sys.path.append(str(Path(__file__).resolve().parent))
 
 import charts
-import store
+
+DATA_URL = os.getenv(
+    "DATA_URL", "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json")
 
 st.set_page_config(page_title="AgentWeather Karachi", page_icon="⛅", layout="wide")
 
@@ -39,24 +41,35 @@ def now():
     return pd.Timestamp.now(tz="Asia/Karachi").tz_localize(None)
 
 
-@st.cache_data(ttl=20 * 60, show_spinner="Reading data from Hopsworks (this can take a minute)...")
-def table(name):
-    """One table from the Feature Store, kept in memory for 20 minutes."""
-    if name != "weather_features":
-        return store.read_table(name)
-    try:
-        return store.read_table(name, required=True)
-    except Exception:
-        store.forget_connection()   # maybe the connection got old: try once more
-        return store.read_table(name, required=True)
+@st.cache_data(ttl=10 * 60, show_spinner="Loading the newest forecasts...")
+def download():
+    """The data file, kept in memory for 10 minutes."""
+    reply = requests.get(DATA_URL, timeout=30)
+    reply.raise_for_status()
+    return reply.json()
 
 
-def features():
+def load():
     try:
-        return table("weather_features").sort_values("time").reset_index(drop=True)
+        return download()
     except Exception as e:
-        st.error(f"The data store cannot be reached right now ({type(e).__name__}). Please try again in a few minutes.")
+        st.error(f"The forecasts cannot be loaded right now ({type(e).__name__}). Please try again in a few minutes.")
         st.stop()
+
+
+def table(name):
+    """One list from the data file as a table, with real dates in the time columns."""
+    df = pd.DataFrame(load()[name])
+    for col in ("time", "created_at", "starts_at", "ends_at"):
+        if col in df:
+            df[col] = pd.to_datetime(df[col])
+    return df
+
+
+def curve(points):
+    """{"x": [...], "y": [...]} from the data file as a pandas Series."""
+    x = pd.to_datetime(points["x"]) if points["x"] and isinstance(points["x"][0], str) else points["x"]
+    return pd.Series(points["y"], index=x, dtype=float)
 
 
 def show(fig):
@@ -77,30 +90,28 @@ def show_alert(a):
 # ---------------------------------------------------------------- pages
 
 def page_forecast():
-    data = features()
-    latest = data["time"].max()
+    data = load()
+    latest = pd.Timestamp(data["latest"])
     st.title("Karachi: the next 24 hours")
     age = (now() - latest) / pd.Timedelta(hours=1)
     st.caption(f"Newest data: {latest:%a %d %b %Y, %H:%M} (Karachi time). Values are Open-Meteo estimates for the city, not one weather station.")
     if age > 4:
         st.warning(f"The newest data is {age:.0f} hours old. The hourly job may be delayed.")
 
-    reports = table("weather_reports")
+    reports = table("report")
     if len(reports):
-        report = reports.sort_values("created_at").iloc[-1]
+        report = reports.iloc[0]
         with st.container(border=True):
             st.subheader(report.headline)
             st.write(report.body)
             writer = "the Weather Report Agent (LLM)" if report.source == "llm" else "the fixed backup text"
             st.caption(f"Written by {writer}, {report.created_at:%a %d %b, %H:%M}")
 
-    ledger = table("forecast_ledger")
-    coming = ledger[ledger["target_time"] > latest] if len(ledger) else ledger
-    if coming.empty:
+    ahead = pd.DataFrame({m: curve(points) for m, points in data["forecast"].items()})
+    if ahead.empty:
         st.info("There are no forecasts yet. They appear after the agents have run.")
         return
-    ahead = coming.pivot_table(index="target_time", columns="metric", values="forecast")
-    past = data.set_index("time").loc[latest - pd.Timedelta(hours=24):]
+    past = pd.DataFrame({m: curve(points) for m, points in data["past"].items()})
 
     # one card per brief metric
     cards = st.columns(6)
@@ -146,7 +157,7 @@ def page_forecast():
 
 def page_agents():
     st.title("Alerts and agent activity")
-    alerts, decisions = table("alerts"), table("agent_decision_log")
+    alerts, decisions = table("alerts"), table("decisions")
     st.subheader("Alerts")
     if alerts.empty:
         st.info("No alerts have been written yet.")
@@ -169,22 +180,21 @@ def page_agents():
     chosen = st.segmented_control("Agent", names, default="all")
     if chosen and chosen != "all":
         decisions = decisions[decisions["agent"] == chosen]
-    st.dataframe(decisions.sort_values("time", ascending=False).head(200)[["time", "agent", "decision", "detail"]],
+    st.dataframe(decisions[["time", "agent", "decision", "detail"]],
                  hide_index=True, width="stretch")
 
 
 def page_monitoring():
     st.title("Drift and failures")
-    drift = table("drift_log")
+    drift = table("drift")
     if drift.empty:
         st.info("No drift checks have been saved yet.")
     else:
-        drift = drift.sort_values("time").assign(name=lambda d: d["metric"].map(label))
-        newest = drift.drop_duplicates(["metric", "drift_type"], keep="last")
+        drift = drift.assign(name=drift["metric"].map(label))
         for column, kind, title in zip(st.columns(2), ("data", "model"),
                                        ("Data drift: last 7 days against the same season in the training data",
                                         "Model drift: recent error against the usual error")):
-            part = newest[newest["drift_type"] == kind]
+            part = drift[drift["drift_type"] == kind]
             with column:
                 if len(part):
                     show(charts.drift_bars(part, title.split(":")[0]))
@@ -192,41 +202,40 @@ def page_monitoring():
                 else:
                     st.info(title.split(":")[0] + " needs about 2 days of finished forecasts first.")
         st.subheader("Drift events")
-        events = drift[drift["drift_detected"] == 1].sort_values("time", ascending=False)
+        events = table("drift_events")
         if len(events):
+            events["name"] = events["metric"].map(label)
             st.dataframe(events[["time", "name", "drift_type", "score", "threshold", "action"]].round(2),
                          hide_index=True, width="stretch")
         else:
             st.success("No drift has been detected.")
 
     st.subheader("LLM calls")
-    calls = table("agent_call_log")
-    if calls.empty:
+    calls = load()["calls"]
+    if not calls["count"]:
         st.info("No LLM calls yet.")
     else:
         a, b, c = st.columns(3)
-        a.metric("Calls", len(calls))
-        b.metric("Successful", f"{(calls['status'] == 'success').mean():.0%}")
-        c.metric("Typical time", f"{calls['latency_ms'].median() / 1000:.1f} s")
+        a.metric("Calls", calls["count"])
+        b.metric("Successful", f"{calls['success']:.0%}")
+        c.metric("Typical time", f"{calls['seconds']:.1f} s")
         with st.expander("Newest calls with prompt and response"):
-            st.dataframe(calls.sort_values("time", ascending=False).head(50).drop(columns="call_id"),
-                         hide_index=True, width="stretch")
+            st.dataframe(pd.DataFrame(calls["newest"]), hide_index=True, width="stretch")
     st.subheader("Failed calls")
-    failures = table("agent_failure_log")
+    failures = table("failures")
     if failures.empty:
         st.success("No failures.")
     else:
-        st.dataframe(failures.sort_values("time", ascending=False).head(100)[["time", "agent", "kind", "error"]],
+        st.dataframe(failures[["time", "agent", "kind", "error"]],
                      hide_index=True, width="stretch")
 
 
 def page_models():
     st.title("Models")
-    scores = table("model_scores")
+    scores = table("scores")
     if scores.empty:
         st.info("No training run has been saved yet.")
         return
-    scores = scores[scores["time"] == scores["time"].max()]
     st.caption(f"Training run of {scores['time'].max():%d %b %Y, %H:%M}. "
                "Scores are for the newest 30 days, which the models did not learn from.")
     metric = st.selectbox("Metric", list(METRICS), format_func=label)
@@ -239,8 +248,8 @@ def page_models():
         st.caption(f"Best in this run: {mine['model'].iloc[0]}. Naive means: same value as 24 hours before."
                    + (" R² has no meaning for an angle." if metric == "wind_direction" else ""))
     with right:
-        shap = table("model_explanations")
-        shap = shap[(shap["metric"] == metric) & (shap["time"] == shap["time"].max())] if len(shap) else shap
+        shap = table("shap")
+        shap = shap[shap["metric"] == metric] if len(shap) else shap
         if len(shap):
             shap = shap.sort_values("importance", ascending=False)
             show(charts.bars(shap["feature"], shap["importance"],
@@ -248,37 +257,31 @@ def page_models():
             st.caption("Longer bar: this feature moves the forecast more. If SARIMAX or naive wins, "
                        "we explain the best model that uses features.")
 
-    ledger = table("forecast_ledger")
-    if len(ledger):
-        actual = features().set_index("time")[metric]
-        done = ledger[(ledger["metric"] == metric) & ledger["target_time"].isin(actual.index)]
-        done = done.set_index("target_time")["forecast"].sort_index().iloc[-168:]
-        if len(done) > 1 and metric != "wind_direction":
-            show(charts.lines({"What happened": actual.loc[done.index], "What we forecast 24 h before": done},
-                              "Forecast against reality, last 7 days", METRICS[metric][1]))
+    history = load()["history"].get(metric)
+    if history and metric != "wind_direction":
+        show(charts.lines({"What happened": curve(history["actual"]),
+                           "What we forecast 24 h before": curve(history["forecast"])},
+                          "Forecast against reality, last 7 days", METRICS[metric][1]))
 
 
 def page_data():
-    data = features()
+    data = load()
     st.title("Explore the data")
-    st.caption(f"{len(data):,} hours, {data['time'].min():%d %b %Y} to {data['time'].max():%d %b %Y}")
-    metric = st.selectbox("Metric", [m for m in METRICS if m != "wind_direction"], format_func=label)
+    st.caption(f"{data['hours']:,} hours of data since {pd.Timestamp(data['first']):%d %b %Y}")
+    metric = st.selectbox("Metric", list(data["eda"]), format_func=label)
     name, unit, _ = METRICS[metric]
-    daily = data.set_index("time")[metric].resample("D").mean()
-    show(charts.lines({name: daily}, f"{name}: average per day", unit))
+    eda = data["eda"][metric]
+    show(charts.lines({name: curve(eda["daily"])}, f"{name}: average per day", unit))
     a, b, c = st.columns(3)
     with a:
-        by_hour = data.groupby("hour")[metric].mean()
-        show(charts.bars(by_hour.index, by_hour, "By hour of the day", unit))
+        show(charts.bars(eda["hour"]["x"], eda["hour"]["y"], "By hour of the day", unit))
     with b:
-        by_month = data.groupby("month")[metric].mean()
-        names = [pd.Timestamp(2024, m, 1).strftime("%b") for m in by_month.index]
-        show(charts.bars(names, by_month, "By month", unit))
+        names = [pd.Timestamp(2024, int(m), 1).strftime("%b") for m in eda["month"]["x"]]
+        show(charts.bars(names, eda["month"]["y"], "By month", unit))
     with c:
-        counts, edges = np.histogram(data[metric].dropna(), bins=20)
-        show(charts.bars((edges[:-1] + edges[1:]) / 2, counts, "How often each value happens (hours)"))
-    numbers = [m for m in METRICS if m != "wind_direction"] + ["pm2_5"]
-    corr = data[numbers].rename(columns={**{m: label(m) for m in METRICS}, "pm2_5": "PM2.5"}).corr()
+        show(charts.bars(eda["values"]["x"], eda["values"]["y"], "How often each value happens (hours)"))
+    names = ["PM2.5" if m == "pm2_5" else label(m) for m in data["correlation"]["names"]]
+    corr = pd.DataFrame(data["correlation"]["z"], index=names, columns=names)
     show(charts.correlation(corr, "Which values move together (correlation)"))
     st.caption("1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link.")
 

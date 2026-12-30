@@ -4,6 +4,9 @@ import config
 
 def connect():
     """Log in to Hopsworks and return the project and its feature store."""
+    if not config.HOPSWORKS_API_KEY:
+        # without this check, hopsworks would wait forever for someone to type a key
+        raise RuntimeError("HOPSWORKS_API_KEY is missing. Add it to .env, or to the GitHub secrets.")
     project = hopsworks.login(
         host=config.HOPSWORKS_HOST,
         project=config.HOPSWORKS_PROJECT,
