@@ -25,7 +25,7 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")) + """
 [data-testid=stMainBlockContainer] { --side: max(32px, (100cqw - 1240px) / 2); max-width: none; padding: 0 var(--side) 3rem; }
 [data-testid=stHeader] { background: none; } [data-testid=stToolbarActions], [data-testid=stExpandSidebarButton] { background: #0a1019; border-radius: 8px; }
 .aw .banner, .st-key-room { margin: 0 calc(-1 * var(--side)) 10px; width: 100cqw; max-width: none; } .aw .banner { padding: 46px var(--side) 44px; }
-.st-key-room { padding-top: 34px; background: #0a1019; }
+.st-key-room { --bar: 40px; padding-top: 34px; background: #0a1019; }
 /* The space at the top is for the buttons that Streamlit Cloud puts there */
 [data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"] { animation: aw-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
 [class*="st-key-tile"] .story { padding: 8px 8px 0; } [data-testid=stHeading] h2 { padding: 0 0 6px; }
@@ -38,12 +38,13 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")) + """
 [data-testid=stSidebarNavLink] { height: auto; padding: 10px 12px; border-radius: 8px; } [data-testid=stSidebarNavLink] * { color: #c3cee0; }
 [data-testid=stSidebarNavLink][aria-current=page] { background: linear-gradient(90deg, #143c46, #0f2a3b); } [data-testid=stSidebarNavLink][aria-current=page] * { color: #fff; }
 [data-testid=stSidebarUserContent] .aw p { font-size: 13px; color: #93a2ba; padding-left: 8px; } [data-testid=stSidebarUserContent] .aw p.state { color: #f1f5fb; margin-bottom: 14px; }
-@media (max-width: 860px) { [data-testid=stMainBlockContainer] { --side: 14px; } .aw .banner { padding-top: 62px; padding-bottom: 28px; } .st-key-room { padding-top: 58px; } }"""
+@media (max-width: 860px) { [data-testid=stMainBlockContainer] { --side: 14px; } .aw .banner { padding-top: 62px; padding-bottom: 28px; } .st-key-room { --bar: 62px; padding-top: 58px; } }"""
 
 
 def room():
     """The first page of the website (web/room.js) as a Streamlit component."""
-    code = read("room.js") + """
+    parts = [read(name) for name in ("plan.js", "touch.js", "room.js")]   # one file: Streamlit cannot load the parts by itself
+    code = re.sub(r"^import .*\n", "", "".join(parts), flags=re.M).replace("export function", "function") + """
 export default function ({ parentElement, data }) {
   let box = parentElement.querySelector(".aw-room");
   box.leave?.();

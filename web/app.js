@@ -1,6 +1,7 @@
 // The web dashboard. It downloads one JSON file that GitHub Actions makes every hour.
 // All text from the data goes in with textContent, so nothing in it can run as code.
 import { room } from "./room.js";
+import { touch } from "./touch.js";
 const DATA_URL = "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json";
 
 const METRICS = {
@@ -94,7 +95,7 @@ function forecastPage() {
   if (!ready.includes("temperature")) return page.append(banner("Karachi", "There are no forecasts yet.", "They appear after the agents have run."));
   const box = el("div", { className: "edge" }), report = D.report[0], t = D.forecast.temperature, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   page.append(text("h1", "Karachi weather forecast for the next 24 hours", "hide"), box);
-  leave = room(box, D, { onReport: () => document.getElementById("report")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" }) });
+  leave = room(box, D, { ring: false, onReport: () => document.getElementById("report")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" }) });
 
   const worst = {};   // the worst alert of each measure
   for (const a of alertsNow()) if (!worst[a.metric] || LEVELS.indexOf(a.level) > LEVELS.indexOf(worst[a.metric].level)) worst[a.metric] = a;
@@ -243,7 +244,8 @@ function render() {
   PAGES[key][1]();
 }
 // The old page fades into the new one, in browsers that can do it
-addEventListener("hashchange", () => { const go = () => { render(); scrollTo(0, 0); }; document.startViewTransition ? document.startViewTransition(go) : go(); });
+addEventListener("hashchange", () => { const go = () => { render(); scrollTo(0, 0); }; document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(go) : go(); });
+touch(document.body);
 fetch(["localhost", "127.0.0.1"].includes(location.hostname) ? "data.json" : DATA_URL)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(data => {

@@ -1,7 +1,7 @@
 /* Only the website: the menu and how the pages are laid out. The rest is in look.css and room.css. */
 * { box-sizing: border-box; }
 .aw { --pad: 36px; }
-body { margin: 0; background: #0a1019; display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 100vh; -webkit-font-smoothing: antialiased; color-scheme: dark; }
+body { position: relative; margin: 0; background: #0a1019; display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 100vh; -webkit-font-smoothing: antialiased; color-scheme: dark; }
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The menu: icons with a name */
@@ -24,10 +24,14 @@ nav svg { display: block; margin: 0 auto 5px; } nav a[aria-current] { background
 .pills button:hover { background: #223147; } .pills button[aria-pressed=true] { background: #13343f; border-color: var(--teal); color: #fff; box-shadow: 0 0 18px -4px #2fe3a988; }
 summary { cursor: pointer; } details[open] summary { margin-bottom: 12px; }
 footer { padding: 0 max(var(--pad), (100% - 1240px) / 2) 28px; } footer a { color: #8fd0ff; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+/* A new page: the screen turns around, like in a control room */
+html { background: #050a14; } ::view-transition { background: #050a14; } ::view-transition-group(root) { animation-duration: .7s; } ::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-old(root) { mix-blend-mode: normal; animation: turn-out .32s cubic-bezier(.6, 0, .9, .5) both; } ::view-transition-new(root) { mix-blend-mode: normal; animation: turn-in .42s .3s cubic-bezier(.1, .6, .2, 1) both; }
+@keyframes turn-out { to { transform: perspective(1500px) rotateY(-78deg) scale(.82); opacity: .25; } } @keyframes turn-in { from { transform: perspective(1500px) rotateY(78deg) scale(.82); opacity: .25; } }
+.tile { transition: background .3s; } .tile:hover { background: #131d2c; } .pills button:active { background: #2fbfa0; }
 
 @media (max-width: 860px) {
-  .aw { --pad: 14px; } body { display: block; } header { height: auto; flex-direction: row; padding: 6px 8px; gap: 10px; overflow: visible; } .brand { display: none; }
+  body { --bar: 66px; }  .aw { --pad: 14px; } body { display: block; } header { height: auto; flex-direction: row; padding: 6px 8px; gap: 10px; overflow: visible; } .brand { display: none; }
   nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } nav a { flex: none; width: auto; padding: 7px 10px; font-size: 13px; white-space: nowrap; } nav svg { width: 18px; height: 18px; margin-bottom: 2px; }
   .edge, .aw .banner { margin-inline: calc(-1 * var(--pad)); } .aw .banner { padding: 28px var(--pad); }
 }
