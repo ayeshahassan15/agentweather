@@ -1,6 +1,6 @@
 # AgentWeather: project report
 
-> **Draft.** Parts marked **[TO FILL]** need results from the running system. Do not submit before they are filled.
+> Results are from the live system up to 31 December 2026, 11 PM (Karachi time). It has been running since 29 December.
 
 ## 1. Goal
 
@@ -85,7 +85,21 @@ First live training run, 29 December 2026 (validation: the 30 days up to 28 Dece
   there was nearly nothing to learn from or to test on.
 - R² is not reported for wind direction, because it has no clear meaning for an angle.
 
-**[TO FILL]** Replace this table with the final run before submission (dashboard, Models page).
+Latest training run, 31 December 2026, 06:56. RMSE of every model:
+
+| Metric | Naive | Ridge | Random Forest | SARIMAX | LSTM | Winner (MAE, R²) |
+|---|---|---|---|---|---|---|
+| AQI | 25.88 | **18.61** | 21.35 | 23.43 | 19.05 | Ridge (14.34, 0.562) |
+| Temperature (°C) | 1.589 | 1.622 | **1.588** | 1.792 | 2.132 | Random Forest (1.169, 0.867) |
+| Rain (mm) | 0.022 | 0.019 | 0.044 | **0.017** | 0.019 | SARIMAX (0.007, -0.05) |
+| Chance of rain (%) | 6.30 | 4.59 | 5.46 | 5.04 | **4.57** | LSTM (1.52, -0.04) |
+| Humidity (%) | 15.43 | **14.43** | 15.57 | 15.27 | 15.46 | Ridge (11.25, 0.581) |
+| UV index | **0.171** | 0.172 | 0.187 | 0.175 | 0.508 | Naive (0.043, 0.990) |
+| Wind speed (m/s) | 0.967 | 0.929 | 0.880 | **0.872** | 0.878 | SARIMAX (0.680, 0.081) |
+| Wind direction (°) | 63.3 | 60.2 | **57.2** | not used | 61.7 | Random Forest (42.9, no R²) |
+
+The winner of a run is not always the model in use. For wind speed and wind direction, the LSTM models from earlier runs
+stayed in use, because they were still better on the same validation hours.
 
 ### What drives the forecasts (SHAP)
 
@@ -132,15 +146,29 @@ First live run, 29 December 2026: both LLM calls worked (typical time 0.5 s), on
 0.35). It opened a GitHub issue and started an extra training run by itself. That run kept all current models,
 because no new model was better.
 
-**[TO FILL]** after at least one week of running:
+Live results from 30 December, 12 AM, to 31 December, 11 PM (48 finished forecasts per metric):
+
+| Metric | Live RMSE | Validation RMSE of the model in use |
+|---|---|---|
+| AQI | 15.85 | 18.61 |
+| Temperature (°C) | 1.77 | 1.59 |
+| Rain (mm) | 0.00 | 0.02 |
+| Chance of rain (%) | 1.60 | 4.52 |
+| Humidity (%) | 7.09 | 14.43 |
+| UV index | 0.42 | 0.15 |
+| Wind speed (m/s) | 1.83 | 0.85 |
+| Wind direction (°) | 14.4 | 57.0 |
 
 | Question | Result |
 |---|---|
-| Alerts written, and how many came true (hazard really happened) | |
-| Hazards that happened without an alert | |
-| Drift events, and what training did about them | |
-| LLM calls: total, failed, typical time | |
-| Reports and alerts that used the fixed text | |
+| Alerts written, and how many came true (hazard really happened) | 2 written. The dry air alert for 30 December came true (14% measured). The AQI alert for 1 January, 6 PM, was not finished yet |
+| Hazards that happened without an alert | 1: very dry air on 31 December (11 to 14% from 1 PM to 6 PM). The forecast was 20 to 30%, so the rule was not reached |
+| Drift events, and what training did about them | 7: data drift in humidity and temperature on three checks, and model drift in wind speed (2.38, limit 1.5). The three data drift checks each started a training run. The wind speed event only alerted the team, because training had already been requested in the last 24 hours |
+| LLM calls: total, failed, typical time | 5 calls, 0 failed, 0.5 s |
+| Reports and alerts that used the fixed text | None |
+
+- **Two days are a short test.** The numbers show that the system works, but not yet how good it is over a season.
+- **Wind speed is the weakest live forecast.** Its error is about twice the validation error, and the Drift Agent found this by itself.
 
 ## 7. Issues and fixes
 
@@ -163,7 +191,7 @@ because no new model was better.
 | GitHub starts scheduled hourly runs late or skips them | Each run also fills the missed hours. A timer workflow starts the next run about every hour |
 | The dashboard waited forever when the Hopsworks key was missing | It now reads one public data file and needs no key |
 | One page showed an alert as active, another as finished | Both pages now use the present Karachi time |
-| **[TO FILL]** more problems found while running live | |
+| Two hourly runs failed on 31 December: once a Hopsworks writing job failed, once its Kafka service did not answer | No change was needed. The next runs filled the missing hours by themselves |
 
 ## 8. Links
 
