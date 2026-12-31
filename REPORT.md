@@ -85,7 +85,7 @@ First live training run, 29 December 2026 (validation: the 30 days up to 28 Dece
   there was nearly nothing to learn from or to test on.
 - R² is not reported for wind direction, because it has no clear meaning for an angle.
 
-**[TO FILL]** Replace this table with the final run before submission (dashboard, Models page).
+**[TO FILL]** Replace this table with the final run before submission (dashboard, Model comparison page).
 
 ### What drives the forecasts (SHAP)
 

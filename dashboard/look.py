@@ -105,7 +105,7 @@ def made(text, who):
 
 
 def step(name, state, when_text, does, where):
-    """One row of the How it works page."""
+    """One row of the About the system page."""
     word = {"": "Working", "late": "Late", "wait": "Not started yet"}[state]
     return (f'<div class="step"><h3>{escape(name)}</h3><div><p>{escape(does)}</p><p class="small">{escape(where)}</p></div>'
             f'<div><div class="state {state}">{word}</div><div class="small">{escape(when_text)}</div></div></div>')

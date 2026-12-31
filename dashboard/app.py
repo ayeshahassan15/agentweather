@@ -177,7 +177,7 @@ def page_agents():
 
 
 def page_monitoring():
-    page_top("Drift and failures", "Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns "
+    page_top("Model health", "Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns "
              "the team on GitHub and starts a new training.", "Made by the Drift Agent, once a day.")
     drift = table("drift")
     if len(drift):
@@ -231,9 +231,9 @@ def page_monitoring():
 def page_models():
     scores = table("scores")
     if scores.empty:
-        page_top("Models", "No training run has been saved yet.", "")
+        page_top("Model comparison", "No training run has been saved yet.", "")
         return
-    page_top("Models", "Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the "
+    page_top("Model comparison", "Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the "
              f"current one only when it is better. This run: {look.when(scores['time'].max())}.",
              "Made by the training pipeline, every day and after drift.")
     scores = scores.assign(model=scores["model"].map(lambda m: MODELS.get(m, m)))
@@ -271,7 +271,7 @@ def page_models():
 
 def page_data():
     data = load()
-    page_top("Explore the data", f"What a year of Karachi weather looks like: {data['hours']:,} hours since {pd.Timestamp(data['first']):%d %b %Y}. "
+    page_top("Weather history", f"What a year of Karachi weather looks like: {data['hours']:,} hours since {pd.Timestamp(data['first']):%d %b %Y}. "
              "We looked at this before we chose the models.", "Made by the feature pipeline.")
     with tile("pick"):
         metric = st.pills("Metric", list(data["eda"]), format_func=label, default="temperature",
@@ -302,7 +302,7 @@ def page_data():
 
 def page_how():
     data = load()
-    page_top("How it works", "AgentWeather runs by itself. Each part below hands its result to the next one.",
+    page_top("About the system", "AgentWeather runs by itself. Each part below hands its result to the next one.",
              "All of it runs on GitHub Actions and Hopsworks.")
     decisions = table("decisions")
 
@@ -320,17 +320,17 @@ def page_how():
         return rows[column].max() if len(rows) else None
 
     rows = [("Data collection", pd.Timestamp(data["latest"]), 3, "Gets the newest weather and air quality from Open-Meteo and OpenWeather, fills gaps and calculates features.",
-             "Every hour. Code: feature_pipeline. See it on: Explore the data"),
+             "Every hour. Code: feature_pipeline. See it on: Weather history"),
             ("Forecast Agent", agent("forecast"), 3, "Takes the best model of each measure and forecasts the next 24 hours.",
-             "Every hour. Code: agents/forecast_agent.py. See it on: Forecast"),
+             "Every hour. Code: agents/forecast_agent.py. See it on: Today's forecast"),
             ("Alert Agent", agent("alert"), 3, "Checks the forecasts for danger with fixed rules and writes advice.",
              "Every hour. Code: agents/alert_agent.py. See it on: Agent activity"),
             ("Weather Report Agent", newest("report", "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.",
-             "Every day and after a new alert. Code: agents/report_agent.py. See it on: Forecast"),
+             "Every day and after a new alert. Code: agents/report_agent.py. See it on: Today's forecast"),
             ("Drift Agent", newest("drift", "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.",
-             "Every day. Code: agents/drift_agent.py. See it on: Drift and failures"),
+             "Every day. Code: agents/drift_agent.py. See it on: Model health"),
             ("Model training", newest("scores", "time"), 27, "Trains Ridge, Random forest, SARIMAX and LSTM, compares them with yesterday's value and keeps the best.",
-             "Every day and after drift. Code: training_pipeline. See it on: Models")]
+             "Every day and after drift. Code: training_pipeline. See it on: Model comparison")]
     with tile("steps"):
         st.html(look.html("".join(look.step(name, *state(time, hours), does, where) for name, time, hours, does, where in rows)))
     use = pd.DataFrame([{"metric": label(m), "model": MODELS.get(u["model"], "Backup: yesterday's value"), "version": u["version"], "error": u["error"]}
@@ -349,10 +349,10 @@ latest = pd.Timestamp(load()["latest"])
 late = " late" if now() - latest > pd.Timedelta(hours=3) else ""
 st.sidebar.html(look.html(f'<p class="state{late}">Data from {look.when(latest)}</p><p>Weather data from Open-Meteo and OpenWeather. Times are Karachi time.</p>'))
 st.navigation([
-    st.Page(page_forecast, icon=":material/show_chart:", title="Forecast", default=True),
+    st.Page(page_forecast, icon=":material/show_chart:", title="Today's forecast", default=True),
     st.Page(page_agents, icon=":material/smart_toy:", title="Agent activity", url_path="agents"),
-    st.Page(page_monitoring, icon=":material/warning:", title="Drift and failures", url_path="monitoring"),
-    st.Page(page_models, icon=":material/bar_chart:", title="Models", url_path="models"),
-    st.Page(page_data, icon=":material/search:", title="Explore the data", url_path="data"),
-    st.Page(page_how, icon=":material/info:", title="How it works", url_path="how"),
+    st.Page(page_monitoring, icon=":material/warning:", title="Model health", url_path="monitoring"),
+    st.Page(page_models, icon=":material/bar_chart:", title="Model comparison", url_path="models"),
+    st.Page(page_data, icon=":material/search:", title="Weather history", url_path="data"),
+    st.Page(page_how, icon=":material/info:", title="About the system", url_path="how"),
 ], position="sidebar").run()

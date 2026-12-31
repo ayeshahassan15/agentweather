@@ -19,12 +19,12 @@ const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-we
 const TEAL = "#2fe3a9", BLUE = "#5f9dfb", PALE = "#3a4b64", RED = "#ff6b63";
 const INK = "#f1f5fb", MUTED = "#a3b1c7", GRID = "#1f2b3b", AXIS = "#33435a", CLEAR = "rgba(0,0,0,0)";
 const PAGES = {   // name, function, icon
-  forecast: ["Forecast", forecastPage, "M3 17l5-6 4 4 8-10"],
+  forecast: ["Today's forecast", forecastPage, "M3 17l5-6 4 4 8-10"],
   agents: ["Agent activity", agentsPage, "M12 3v4M5 8h14v11H5zM9 13v1M15 13v1"],
-  monitoring: ["Drift and failures", monitoringPage, "M12 4l9 16H3zM12 10v5M12 17v.5"],
-  models: ["Models", modelsPage, "M4 19V9M10 19V4M16 19v-7M21 19H2"],
-  data: ["Explore the data", dataPage, "M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5"],
-  how: ["How it works", howPage, "M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v.5"],
+  monitoring: ["Model health", monitoringPage, "M12 4l9 16H3zM12 10v5M12 17v.5"],
+  models: ["Model comparison", modelsPage, "M4 19V9M10 19V4M16 19v-7M21 19H2"],
+  data: ["Weather history", dataPage, "M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5"],
+  how: ["About the system", howPage, "M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v.5"],
 };
 let D, chosen = "temperature", agent = "all", leave = null, unwatch = null;   // leave, unwatch: stop the moving parts of a page
 
@@ -145,7 +145,7 @@ function monitoringPage() {
     small(`Checked ${when(rows.map(r => r.time).sort().at(-1))}. A bar past the line means drift.`));
     return box;
   };
-  page.append(banner("Drift and failures", "Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns the team on GitHub and starts a new training.", "Made by the Drift Agent, once a day."), el("div", { className: "two" },
+  page.append(banner("Model health", "Drift means the world has changed and the models may get worse. When a bar passes the limit, the agent warns the team on GitHub and starts a new training.", "Made by the Drift Agent, once a day."), el("div", { className: "two" },
     drift("data", "Data drift", "Is the weather of the last 7 days unusual for the season? The training data is the comparison."),
     drift("model", "Model drift", "Are recent forecasts worse than usual? The validation error is the comparison.")));
   page.append(tile(text("h2", "Drift events"), D.drift_events.length
@@ -177,8 +177,8 @@ function metricPills(metrics) {
 }
 
 function modelsPage() {
-  if (!D.scores.length) return page.append(banner("Models", "No training run has been saved yet."));
-  page.append(banner("Models", `Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the current one only when it is better. This run: ${when(D.scores[0].time)}.`, "Made by the training pipeline, every day and after drift."),
+  if (!D.scores.length) return page.append(banner("Model comparison", "No training run has been saved yet."));
+  page.append(banner("Model comparison", `Every day five models compete on the newest 30 days, which they did not learn from. A new model replaces the current one only when it is better. This run: ${when(D.scores[0].time)}.`, "Made by the training pipeline, every day and after drift."),
     metricPills(Object.keys(METRICS).filter(m => D.scores.some(s => s.metric === m))));
   const m = chosen, scores = D.scores.filter(s => s.metric === m).sort((a, b) => a.rmse - b.rmse).map(s => ({ ...s, model: MODELS[s.model] || s.model }));
   const shap = D.shap.filter(s => s.metric === m).sort((a, b) => b.importance - a.importance);
@@ -199,7 +199,7 @@ function modelsPage() {
 
 function dataPage() {
   const first = at(D.first + "T00:00").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-  page.append(banner("Explore the data", `What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline."), metricPills(Object.keys(D.eda)));
+  page.append(banner("Weather history", `What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline."), metricPills(Object.keys(D.eda)));
   const e = D.eda[chosen], names = D.correlation.names.map(n => n === "pm2_5" ? "PM2.5" : name(n));
   page.append(tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, TEAL)], { yaxis: suffix(chosen) }, 320)),
     el("div", { className: "thirds" }, bars("By hour of the day", e.hour.x, e.hour.y, chosen),
@@ -213,13 +213,13 @@ function dataPage() {
 
 function howPage() {
   const newest = (rows, column) => rows.map(r => r[column]).sort().at(-1), agent = a => newest(D.decisions.filter(d => d.agent === a), "time");
-  const steps = [["Data collection", D.latest, 3, "Gets the newest weather and air quality from Open-Meteo and OpenWeather, fills gaps and calculates features.", "Every hour. Code: feature_pipeline. See it on: Explore the data"],
-    ["Forecast Agent", agent("forecast"), 3, "Takes the best model of each measure and forecasts the next 24 hours.", "Every hour. Code: agents/forecast_agent.py. See it on: Forecast"],
+  const steps = [["Data collection", D.latest, 3, "Gets the newest weather and air quality from Open-Meteo and OpenWeather, fills gaps and calculates features.", "Every hour. Code: feature_pipeline. See it on: Weather history"],
+    ["Forecast Agent", agent("forecast"), 3, "Takes the best model of each measure and forecasts the next 24 hours.", "Every hour. Code: agents/forecast_agent.py. See it on: Today's forecast"],
     ["Alert Agent", agent("alert"), 3, "Checks the forecasts for danger with fixed rules and writes advice.", "Every hour. Code: agents/alert_agent.py. See it on: Agent activity"],
-    ["Weather Report Agent", newest(D.report, "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.", "Every day and after a new alert. Code: agents/report_agent.py. See it on: Forecast"],
-    ["Drift Agent", newest(D.drift, "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.", "Every day. Code: agents/drift_agent.py. See it on: Drift and failures"],
-    ["Model training", newest(D.scores, "time"), 27, "Trains Ridge, Random forest, SARIMAX and LSTM, compares them with yesterday's value and keeps the best.", "Every day and after drift. Code: training_pipeline. See it on: Models"]];
-  page.append(banner("How it works", "AgentWeather runs by itself. Each part below hands its result to the next one.", "All of it runs on GitHub Actions and Hopsworks."),
+    ["Weather Report Agent", newest(D.report, "created_at"), 27, "Writes the news report. A check blocks any number that is not in the forecast.", "Every day and after a new alert. Code: agents/report_agent.py. See it on: Today's forecast"],
+    ["Drift Agent", newest(D.drift, "time"), 27, "Checks if the weather or the errors have changed, warns the team and asks for training.", "Every day. Code: agents/drift_agent.py. See it on: Model health"],
+    ["Model training", newest(D.scores, "time"), 27, "Trains Ridge, Random forest, SARIMAX and LSTM, compares them with yesterday's value and keeps the best.", "Every day and after drift. Code: training_pipeline. See it on: Model comparison"]];
+  page.append(banner("About the system", "AgentWeather runs by itself. Each part below hands its result to the next one.", "All of it runs on GitHub Actions and Hopsworks."),
     tile( ...steps.map(([title, time, hours, does, where]) => {
       const state = !time ? "wait" : karachiNow() - at(time) > hours * 3600e3 ? "late" : "";
       return el("div", { className: "step" }, text("h3", title), el("div", {}, text("p", does), small(where)),
