@@ -9,7 +9,10 @@
 .aw .small { color: var(--soft); font-size: 14px; margin: 0; } .aw h3 + .small { margin-bottom: 8px; }
 
 /* The top of a page: the title on a strip of the map */
-.aw .banner { color: #fff; background: linear-gradient(90deg, #0b152d 28%, #0b152db8 60%, #0b152d4d), linear-gradient(0deg, #0a1019, transparent 45%), url(banner.webp) 50% 45% / cover #0b152d; }
+.aw .banner { position: relative; isolation: isolate; overflow: clip; color: #fff; background: #0b152d; }
+.aw .banner::before, .aw .banner::after, .aw .banner canvas { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; mask: linear-gradient(90deg, transparent 24%, #0004 58%, #000b), linear-gradient(0deg, transparent, #000 45%); mask-composite: intersect; }
+.aw .banner::before { background: url(banner.webp) 50% 45% / cover; transform-origin: 62% 60%; animation: aw-tilt 2s cubic-bezier(.2, .8, .2, 1) both; }
+.aw .banner::after { background: url(city.svg) 50% 45% / cover; opacity: .5; animation: aw-light 1.7s .7s cubic-bezier(.3, .1, .2, 1) both; }
 .aw .banner h1 { font-size: clamp(30px, 3.2vw, 40px); font-weight: 700; letter-spacing: -.025em; line-height: 1.12; }
 .aw .banner > p { font-size: 16.5px; line-height: 1.55; color: #cfd9e8; margin: 12px 0 0; max-width: 62ch; } .aw .banner p b { font-weight: 600; color: var(--teal); }
 
@@ -39,16 +42,27 @@
 .aw .fine { padding: 12px 16px; border-radius: 7px; background: #0b121d; color: var(--soft); margin: 0; }
 .aw .made { color: var(--soft); max-width: 84ch; margin: 0; } .aw .made b { color: var(--ink); font-weight: 600; }
 .aw .step { display: grid; grid-template-columns: 200px 1fr 190px; gap: 4px 28px; padding: 18px 0; border-top: 1px solid var(--line); }
+.aw .rows tbody tr { transition: background .2s; } .aw .rows tbody tr:hover { background: #17273a; }
 .aw .step:first-child { border: 0; padding-top: 2px; } .aw .step:last-child { padding-bottom: 2px; }
 .aw .step h3 { font-size: 17px; line-height: 1.4; } .aw .step p { margin: 0 0 2px; max-width: 64ch; }
 .aw .state { font-weight: 600; } .aw .state::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
 .aw .state.late::before { background: #f4b740; box-shadow: 0 0 10px #f4b740; } .aw .state.wait::before { background: #6c7c96; box-shadow: none; }
 .aw a:focus-visible, .aw button:focus-visible, .aw summary:focus-visible, .aw .rows:focus-visible { outline: 2px solid #8fd0ff; outline-offset: 2px; }
 
-@media (max-width: 860px) { .aw .tile, [class*="st-key-tile"] { padding: 18px 16px; } .aw .story { padding: 24px 18px; } .aw .story h2 { font-size: 26px; } .aw .story p { font-size: 16px; } }
+@media (max-width: 860px) { .aw .banner::after { opacity: .25; } .aw .tile, [class*="st-key-tile"] { padding: 18px 16px; } .aw .story { padding: 24px 18px; } .aw .story h2 { font-size: 26px; } .aw .story p { font-size: 16px; } }
 @media (max-width: 700px) { .aw th, .aw td { padding-right: 10px; font-size: 13.5px; } .aw .step { grid-template-columns: 1fr; } }
 
-/* Movement: parts of a page rise in softly, charts draw from left to right */
-@keyframes aw-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes aw-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@media (prefers-reduced-motion: reduce) { .aw *, [data-testid] * { animation: none !important; transition: none !important; } }
+/* Movement, the same as on the first page: the map tilts in and the city lights up, cards come from the sides,
+   rows follow each other, bars grow like the spikes, and a light runs along a chart while it draws */
+.aw .rows tbody tr, .aw .step, .aw .three > div, .aw details[open] > :not(summary) { animation: aw-in .45s .2s cubic-bezier(.2, .8, .2, 1) backwards; }
+.aw .rows tbody tr, .aw .step, .aw .three > div { animation-delay: calc(.2s + min(sibling-index(), 14) * 45ms); }
+.barlayer .point path { transform-box: fill-box; animation: aw-across .8s .25s cubic-bezier(.2, .9, .25, 1) backwards; animation-delay: calc(.25s + min(sibling-index(), 30) * 22ms); transform-origin: 0 50%; }
+.up .barlayer .point path { animation-name: aw-up; transform-origin: 50% 100%; }
+@keyframes aw-rise { from { opacity: 0; transform: translateY(14px); } } @keyframes aw-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes aw-left { from { opacity: 0; transform: translateX(-70px); } } @keyframes aw-right { from { opacity: 0; transform: translateX(70px); } }
+@keyframes aw-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } } @keyframes aw-light-run { from { left: 0; opacity: 1; } 85% { opacity: 1; } to { left: 100%; opacity: 0; } }
+@keyframes aw-up { from { transform: scaleY(0); } } @keyframes aw-across { from { transform: scaleX(0); } }
+@keyframes aw-tilt { from { transform: perspective(900px) rotateX(24deg) scale(1.5); } }
+@keyframes aw-light { from { clip-path: circle(0 at 66% 50%); opacity: 1; } 68% { clip-path: circle(75% at 66% 50%); opacity: 1; } to { clip-path: circle(110% at 66% 50%); } }
+@keyframes aw-hit { 20% { background: #2fbfa0; box-shadow: 0 0 34px #2fe3a9; } }
+@media (prefers-reduced-motion: reduce) { .aw *, .aw *::before, .aw *::after, [data-testid] * { animation: none !important; transition: none !important; } }

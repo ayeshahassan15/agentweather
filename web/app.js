@@ -2,6 +2,7 @@
 // All text from the data goes in with textContent, so nothing in it can run as code.
 import { room } from "./room.js";
 import { touch } from "./touch.js";
+import { arrive, wake, numbers, change } from "./motion.js";
 const DATA_URL = "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json";
 
 const METRICS = {
@@ -25,7 +26,7 @@ const PAGES = {   // name, function, icon
   data: ["Explore the data", dataPage, "M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5"],
   how: ["How it works", howPage, "M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7v.5"],
 };
-let D, chosen = "temperature", agent = "all", leave = null;   // leave: stops the moving parts of the first page
+let D, chosen = "temperature", agent = "all", leave = null, unwatch = null;   // leave, unwatch: stop the moving parts of a page
 
 // ---------- small helpers ----------
 const page = document.getElementById("page");
@@ -64,6 +65,8 @@ const made = (t, who) => el("p", { className: "made" }, t + " ", text("b", who))
 function chart(title, traces, layout = {}, height = 260) {
   const box = el("div", { className: "chart", role: "img", ariaLabel: title });
   const { xaxis, yaxis, ...rest } = layout;
+  if (traces[0].type === "bar") box.classList.add(traces[0].orientation === "h" ? "across" : "up");   // the way the bars grow
+  box.style.minHeight = height + "px";
   requestAnimationFrame(() => Plotly.newPlot(box, traces, {
     height, margin: { l: 0, r: 8, t: 12, b: 0 }, paper_bgcolor: CLEAR, plot_bgcolor: CLEAR, hoverlabel: { bgcolor: "#1f2d42", bordercolor: "#33435a", font: { color: "#fff" } },
     font: { family: "Red Hat Display, sans-serif", size: 13, color: MUTED }, hovermode: "x unified", bargap: 0.2, showlegend: false,
@@ -163,7 +166,7 @@ function monitoringPage() {
 
 function pills(options, current, label, choose, redraw = render) {
   return el("div", { className: "pills" }, ...options.map(o => {
-    const b = el("button", { type: "button", id: "pick-" + o, textContent: label(o), onclick: () => { choose(o); redraw(); document.getElementById("pick-" + o).focus(); } });
+    const b = el("button", { type: "button", id: "pick-" + o, textContent: label(o), onclick: () => { choose(o); redraw(true); const picked = document.getElementById("pick-" + o); picked.focus({ preventScroll: true }); picked.classList.add("hit"); } });
     b.setAttribute("aria-pressed", o === current);
     return b;
   }));
@@ -228,7 +231,7 @@ function howPage() {
 }
 
 // ---------- start ----------
-function render() {
+function render(again = false) {   // again: the same page after a choice. Its top stays, only the cards are new
   const key = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "forecast";
   document.getElementById("nav").replaceChildren(...Object.entries(PAGES).map(([k, [title, , icon]]) => {
     const a = el("a", { href: "#" + k });
@@ -239,9 +242,14 @@ function render() {
   }));
   const nav = document.getElementById("nav"), here = nav.querySelector("[aria-current]");
   nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 60;   // on a phone the menu is one long row
-  leave?.(); leave = null;
-  page.replaceChildren();
+  const top = again && page.querySelector(".banner"), old = again ? numbers(page) : [];
+  unwatch?.(); if (!again) { leave?.(); leave = null; }
+  page.classList.toggle("again", again);
+  [...page.childNodes].forEach(n => { if (n !== top) n.remove(); });   // the top is never taken out, or its movement would start again
   PAGES[key][1]();
+  if (top) { page.querySelectorAll(".banner")[1].remove(); change(page, old); }
+  else if (!leave) { const first = m => D.forecast[m]?.y[0] ?? 0; leave = wake(page.querySelector(".banner"), { angle: first("wind_direction"), speed: first("wind_speed"), rain: first("precipitation") }); }
+  unwatch = arrive(page);
 }
 // The old page fades into the new one, in browsers that can do it
 addEventListener("hashchange", () => { const go = () => { render(); scrollTo(0, 0); }; document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(go) : go(); });

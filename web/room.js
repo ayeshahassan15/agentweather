@@ -3,6 +3,7 @@
 // The project has data for one place, so every mark on the map is a value for all of Karachi, never for one area.
 import { planForm, planner, planWords, planDial } from "./plan.js";
 import { touch } from "./touch.js";
+import { blow } from "./wind.js";
 const PLACE = { x: 750, y: 490, width: 1440, height: 900 };   // where Karachi is on map.webp
 // the built-up area of Karachi on map.webp, from the same road data
 const CITY = "M520 269L515 254L527 240L543 234L579 229L610 204L644 189L661 178L680 174L713 177L743 170L784 176L798 175L830 149L883 140L901 123L906 109L920 101L960 93L987 92L1006 83L1021 81L1042 84L1068 98L1086 101L1107 97L1185 133L1249 173L1306 222L1353 277L1377 317L1356 321L1322 314L1306 317L1291 330L1291 356L1300 363L1338 363L1367 348L1390 346L1405 397L1410 448L1404 510L1388 563L1344 641L1324 651L1294 655L1265 681L1246 688L1227 687L1206 678L1181 646L1166 637L1105 637L1055 609L1041 618L1027 619L1016 637L1014 654L1025 675L1059 699L1080 727L1088 767L1072 800L1057 814L1031 819L999 812L924 732L923 723L900 698L843 661L824 628L807 624L706 625L678 610L673 587L690 567L704 576L760 581L771 578L775 571L763 548L718 533L697 516L669 509L651 477L679 438L692 407L685 403L644 400L601 372L567 369L549 362L541 349L548 326L536 306L539 285L520 269Z";
@@ -42,7 +43,7 @@ export function room(box, D, { map = "map.webp", onReport = () => {}, ring: curs
   const low = m => Math.min(...next(m)), high = m => Math.max(...next(m)), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const scale = m => { const [, , , , a, b] = MEASURES[m]; return a === null ? [low(m) - 1.2, high(m) + .01] : [a, Math.max(b, high(m), now(m))]; };
   const peak = next("temperature").indexOf(high("temperature"));
-  let measure = "temperature", hour = 0, spikes = [], timer, frame, picked = null, wind = { angle: 0, speed: 0, rain: 0 };
+  let measure = "temperature", hour = 0, spikes = [], timer, calm = () => {}, picked = null, wind = { angle: 0, speed: 0, rain: 0 };
 
   // ---------- the frame. Only numbers and fixed words go in here; texts from the data go in with textContent ----------
   const ring = (title, share, color, value) => {
@@ -162,20 +163,6 @@ export function room(box, D, { map = "map.webp", onReport = () => {}, ring: curs
   marks.onclick = e => { const d = e.target.closest("[data-hour]"); if (d) { stop(); go(+d.dataset.hour); } };
   marks.onpointermove = marks.onpointerdown = e => { const r = marks.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; if (y < .62 || y > .88 || (e.type === "pointermove" && e.pointerType === "mouse" && timer)) return; stop(); const i = Math.round((e.clientX - r.left - spikes.pad) / spikes.gap); if (i !== hour) go(i); };
 
-  // ---------- thin lines that blow the way the forecast wind blows, and rain when the model expects rain ----------
-  const lines = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), life: Math.random() * 160 })), ink = canvas.getContext("2d");
-  function blow() {
-    const W = canvas.width, H = canvas.height, wet = wind.rain >= .1, a = wind.angle * Math.PI / 180, dx = -Math.sin(a), dy = Math.cos(a) * .7, speed = .35 * wind.speed, long = wet ? 16 : 34;
-    ink.clearRect(0, 0, W, H); ink.lineWidth = 1.3;
-    for (const p of lines) {
-      const vx = wet ? dx * 1.5 : dx * speed, vy = wet ? 9 : dy * speed, L = Math.hypot(vx, vy) || 1; p.x += vx / W; p.y += vy / H;
-      if (--p.life < 0 || p.y > 1.05) Object.assign(p, { x: Math.random(), y: wet ? Math.random() * .6 : Math.random(), life: 160 });
-      const x = p.x * W, y = p.y * H, x2 = x - vx / L * long, y2 = y - vy / L * long, g = ink.createLinearGradient(x, y, x2, y2);
-      g.addColorStop(0, `rgba(190,220,255,${Math.min(p.life, 160 - p.life) / 80 * .42})`); g.addColorStop(1, "rgba(190,220,255,0)"); ink.strokeStyle = g; ink.beginPath(); ink.moveTo(x, y); ink.lineTo(x2, y2); ink.stroke();
-    }
-    frame = requestAnimationFrame(blow);
-  }
-
   // ---------- Plan my day: the panel turns over, and the answer lights up the city ----------
   const later = [], wait = (f, t) => later.push(setTimeout(f, still ? 0 : t)), turn = on => { root.classList.toggle("planning", on); $(".plan").inert = !on; $(".front").inert = on; };
   const type = (node, words, speed = 13) => { if (still) { node.textContent = words; return; } let n = 0; node.textContent = ""; const t = setInterval(() => { n += 1; node.textContent = words.slice(0, n); if (n >= words.length) clearInterval(t); }, speed); later.push(t); };
@@ -203,6 +190,6 @@ export function room(box, D, { map = "map.webp", onReport = () => {}, ring: curs
   // ---------- start: the panels slide in, the spikes grow, and the marker walks to the warmest hour ----------
   const watch = new ResizeObserver(layout); watch.observe(stage); layout();
   const begin = [setTimeout(() => { root.classList.remove("before"); $$("[data-count]").forEach(e => tween(e, 0, +e.dataset.count, v => { e.textContent = v.toFixed(e.dataset.digits); }, 1300)); if (still) go(peak); else { draw(); begin.push(setTimeout(() => run(0, peak, 90), 1300)); } }, still ? 0 : 250)];
-  if (!still) blow();
-  return () => { stop(); unplan(); untouch(); later.forEach(t => { clearTimeout(t); clearInterval(t); }); running.forEach(f => cancelAnimationFrame(f)); begin.forEach(clearTimeout); cancelAnimationFrame(frame); watch.disconnect(); box.replaceChildren(); };
+  if (!still) calm = blow(canvas, () => wind);
+  return () => { stop(); unplan(); untouch(); later.forEach(t => { clearTimeout(t); clearInterval(t); }); running.forEach(f => cancelAnimationFrame(f)); begin.forEach(clearTimeout); calm(); watch.disconnect(); box.replaceChildren(); };
 }

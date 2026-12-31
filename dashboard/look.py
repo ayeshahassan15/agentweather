@@ -16,18 +16,23 @@ def read(name):
 
 def picture(name):
     """A picture from the web folder, written into the page itself."""
-    return "data:image/webp;base64," + base64.b64encode((WEB / name).read_bytes()).decode()
+    kind = "svg+xml" if name.endswith(".svg") else "webp"
+    return f"data:image/{kind};base64," + base64.b64encode((WEB / name).read_bytes()).decode()
 
 
 # --side is the free space left and right of the content. The top of a page goes over it, from edge to edge.
-CSS = read("look.css").replace("banner.webp", picture("banner.webp")) + """
+CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("city.svg", picture("city.svg")) + """
 [data-testid=stMain] { container-type: inline-size; }
 [data-testid=stMainBlockContainer] { --side: max(32px, (100cqw - 1240px) / 2); max-width: none; padding: 0 var(--side) 3rem; }
 [data-testid=stHeader] { background: none; } [data-testid=stToolbarActions], [data-testid=stExpandSidebarButton] { background: #0a1019; border-radius: 8px; }
-.aw .banner, .st-key-room { margin: 0 calc(-1 * var(--side)) 10px; width: 100cqw; max-width: none; } .aw .banner { padding: 46px var(--side) 44px; }
+.aw .banner, .st-key-room { margin: 0 calc(-1 * var(--side)) 10px; width: 100cqw; max-width: none; } .aw .banner { padding: 68px var(--side) 64px; }
 .st-key-room { --bar: 40px; padding-top: 34px; background: #0a1019; }
 /* The space at the top is for the buttons that Streamlit Cloud puts there */
-[data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"] { animation: aw-rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+[data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"] { animation: aw-rise .7s cubic-bezier(.2, .8, .2, 1) backwards; transition: background .3s; } [class*="st-key-tile"]:hover { background: #131d2c; }
+.st-key-tile_data_drift, .st-key-tile_scores, .st-key-tile_hour { animation-name: aw-left; } .st-key-tile_model_drift, .st-key-tile_shap, .st-key-tile_values { animation-name: aw-right; }
+:is(.st-key-tile_hour, .st-key-tile_month, .st-key-tile_values) .barlayer .point path { animation-name: aw-up; transform-origin: 50% 100%; }
+.aw .banner h1 { animation: aw-draw .8s .3s linear both; } .aw .banner > p { animation: aw-draw 1.6s .8s linear both; }
+[data-testid=stBaseButton-pillsActive], [data-testid=stBaseButton-segmented_controlActive] { box-shadow: 0 0 18px -4px #2fe3a988; animation: aw-hit .8s ease-out; }
 [class*="st-key-tile"] .story { padding: 8px 8px 0; } [data-testid=stHeading] h2 { padding: 0 0 6px; }
 [data-testid=stExpander] details { border: 0; background: none; }
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -43,7 +48,7 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")) + """
 
 def room():
     """The first page of the website (web/room.js) as a Streamlit component."""
-    parts = [read(name) for name in ("plan.js", "touch.js", "room.js")]   # one file: Streamlit cannot load the parts by itself
+    parts = [read(name) for name in ("plan.js", "touch.js", "wind.js", "room.js")]   # one file: Streamlit cannot load the parts by itself
     code = re.sub(r"^import .*\n", "", "".join(parts), flags=re.M).replace("export function", "function") + """
 export default function ({ parentElement, data }) {
   let box = parentElement.querySelector(".aw-room");
