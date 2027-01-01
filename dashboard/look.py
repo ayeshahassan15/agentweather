@@ -20,6 +20,9 @@ def picture(name):
     return f"data:image/{kind};base64," + base64.b64encode((WEB / name).read_bytes()).decode()
 
 
+# The ring and the flash that follow the mouse: their rules are in room.css
+TOUCH = "\n".join(line for line in read("room.css").splitlines() if line.startswith((".touch", ".ring {", ".flash", "@keyframes room-flash")))
+
 # --side is the free space left and right of the content. The top of a page goes over it, from edge to edge.
 CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("city.svg", picture("city.svg")) + """
 [data-testid=stMain] { container-type: inline-size; }
@@ -31,8 +34,14 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("c
 [data-testid=stPlotlyChart] { animation: aw-draw 1.3s .2s cubic-bezier(.3, .1, .2, 1) both; } [class*="st-key-tile"] { animation: aw-rise .7s cubic-bezier(.2, .8, .2, 1) backwards; transition: background .3s; } [class*="st-key-tile"]:hover { background: #131d2c; }
 .st-key-tile_data_drift, .st-key-tile_scores, .st-key-tile_hour { animation-name: aw-left; } .st-key-tile_model_drift, .st-key-tile_shap, .st-key-tile_values { animation-name: aw-right; }
 :is(.st-key-tile_hour, .st-key-tile_month, .st-key-tile_values) .barlayer .point path { animation-name: aw-up; transform-origin: 50% 100%; }
-.aw .banner h1 { animation: aw-draw .8s .3s linear both; } .aw .banner > p { animation: aw-draw 1.6s .8s linear both; }
-[data-testid=stBaseButton-pillsActive], [data-testid=stBaseButton-segmented_controlActive] { box-shadow: 0 0 18px -4px #2fe3a988; animation: aw-hit .8s ease-out; }
+[data-testid=stPlotlyChart] { position: relative; } .wait [data-testid=stPlotlyChart], .wait [data-testid=stPlotlyChart]::after { animation: none !important; }
+/* The part that moves the page (web/follow.js) is not visible and takes no space */
+.st-key-motion, [data-testid=stLayoutWrapper]:has(> .st-key-motion) { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* The buttons: the picked one has a tick */
+[data-testid^="stBaseButton-pills"], [data-testid^="stBaseButton-segmented_control"] { position: relative; overflow: visible; min-height: 0 !important; padding: 7px 15px !important; border-radius: 7px !important; transition: transform .35s, background .25s; } [data-testid^="stBaseButton-pills"] p, [data-testid^="stBaseButton-segmented_control"] p { font-size: 14.5px; }
+[data-testid^="stBaseButton-pills"]:hover, [data-testid^="stBaseButton-segmented_control"]:hover { transform: translateY(-2px); }
+[data-testid=stBaseButton-pillsActive], [data-testid=stBaseButton-segmented_controlActive] { background: #13343f !important; border-color: #2fe3a9 !important; color: #fff !important; box-shadow: 0 0 18px -4px #2fe3a988; animation: aw-hit .8s ease-out; }
+[data-testid=stBaseButton-pillsActive]::after, [data-testid=stBaseButton-segmented_controlActive]::after { content: "✓"; position: absolute; z-index: 1; right: -4px; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: #2fe3a9; color: #07221a; font: 700 10px/15px sans-serif; text-align: center; animation: aw-pop .35s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 [class*="st-key-tile"] .story { padding: 8px 8px 0; } [data-testid=stHeading] h2 { padding: 0 0 6px; }
 [data-testid=stExpander] details { border: 0; background: none; }
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -42,8 +51,17 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("c
 [data-testid=stSidebarHeader]::before { content: "AgentWeather"; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: #2fe3a9; padding-left: 8px; margin-right: auto; }
 [data-testid=stSidebarNavLink] { height: auto; padding: 10px 12px; border-radius: 8px; } [data-testid=stSidebarNavLink] * { color: #c3cee0; }
 [data-testid=stSidebarNavLink][aria-current=page] { background: linear-gradient(90deg, #143c46, #0f2a3b); } [data-testid=stSidebarNavLink][aria-current=page] * { color: #fff; }
-[data-testid=stSidebarUserContent] .aw p { font-size: 13px; color: #93a2ba; padding-left: 8px; } [data-testid=stSidebarUserContent] .aw p.state { color: #f1f5fb; margin-bottom: 14px; }
-@media (max-width: 860px) { [data-testid=stMainBlockContainer] { --side: 14px; } .aw .banner { padding-top: 62px; padding-bottom: 28px; } .st-key-room { --bar: 62px; padding-top: 58px; } }"""
+/* On a computer it is a thin row of icons with names, like on the website */
+@media (min-width: 861px) {
+  [data-testid=stSidebar][aria-expanded=true], [data-testid=stSidebar][aria-expanded=true] > div:first-child { width: 88px !important; min-width: 88px !important; max-width: 88px !important; }
+  [data-testid=stSidebarHeader] { padding: 18px 0 0; justify-content: center; } [data-testid=stSidebarHeader]::before { content: "AW"; font-size: 18px; padding: 0; margin: 0; } [data-testid=stSidebarCollapseButton] { display: none; }
+  [data-testid=stSidebarContent], [data-testid=stSidebarNav], [data-testid=stSidebarNavItems], [data-testid=stSidebarNavItems] * { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; } [data-testid=stSidebarContent] { overflow-x: hidden; }
+  [data-testid=stSidebarNavLink] { flex-direction: column; align-items: center; gap: 5px; width: 76px; position: relative; left: 6px; margin: 3px 0; padding: 9px 0 8px; box-sizing: border-box; transition: background .25s; }
+  [data-testid=stSidebarNavLink] span { white-space: normal !important; overflow: visible !important; text-align: center; font-size: 12px; line-height: 1.25; } [data-testid=stSidebarNavLink] [data-testid=stIconMaterial] { font-size: 22px; }
+  [data-testid=stSidebarNavLink][aria-current=page] { background: linear-gradient(180deg, #143c46, #0f2a3b); } [data-testid=stSidebarNavLink][aria-current=page] [data-testid=stIconMaterial] { color: #2fe3a9; }
+}
+.foot p { font-size: 14px !important; color: #a3b1c7; } .foot a { color: #8fd0ff; }
+@media (max-width: 860px) { [data-testid=stMainBlockContainer] { --side: 14px; } .aw .banner { padding-top: 62px; padding-bottom: 28px; } .st-key-room { --bar: 62px; padding-top: 58px; } }""" + "\n" + TOUCH
 
 
 def room():
@@ -58,6 +76,18 @@ export default function ({ parentElement, data }) {
   return () => box.leave?.();
 }"""
     return st.components.v2.component("control_room", html='<div class="aw-room"></div>', css=read("room.css"), js=code)
+
+
+def motion():
+    """The movements of the website (web/follow.js) for all pages except the first. If it fails, the page is just still."""
+    parts = [read(name) for name in ("touch.js", "wind.js", "motion.js", "follow.js")]
+    code = re.sub(r"^import .*\n", "", "".join(parts), flags=re.M).replace("export function", "function").replace("export const", "const") + """
+export default function ({ parentElement, data }) {
+  const main = document.querySelector("[data-testid=stMain]");
+  if (main) parentElement.still ||= follow(main, data);   // once for each page, also when Streamlit runs again
+  return () => { parentElement.still?.(); parentElement.still = null; };
+}"""
+    return st.components.v2.component("page_motion", html="<i></i>", js=code)
 
 
 def html(text):

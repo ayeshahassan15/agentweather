@@ -23,13 +23,14 @@ function run(node, from, time) {   // "97%" or "1.3 s": only the number moves
   requestAnimationFrame(step);
 }
 
-// Cards wait until they are on the screen, so nobody misses a chart that draws itself
-export function arrive(page) {
-  if (still) return () => {};
+// Cards wait until they are on the screen, so nobody misses a chart that draws itself.
+// The answer: a function that adds a card, and one that stops.
+export function waiting() {
+  if (still) return [() => {}, () => {}];
   const eye = new IntersectionObserver(seen => { for (const { isIntersecting, target } of seen) if (isIntersecting) { eye.unobserve(target); target.classList.remove("wait"); target.querySelectorAll(".figures b").forEach(b => run(b, 0, 1300)); } }, { rootMargin: "0px 0px -40px" });
-  page.querySelectorAll(".tile").forEach(t => { t.classList.add("wait"); eye.observe(t); });
-  return () => eye.disconnect();
+  return [card => { card.classList.add("wait"); eye.observe(card); }, () => eye.disconnect()];
 }
+export function arrive(page) { const [add, stop] = waiting(); page.querySelectorAll(".tile").forEach(add); return stop; }
 
 // The top of a page: the wind of the next hour blows over the map
 export function wake(banner, wind) {

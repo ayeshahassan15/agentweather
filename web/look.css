@@ -22,6 +22,8 @@
 .aw .story h2 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; margin-bottom: 16px; text-wrap: balance; }
 .aw .story { padding: 32px 34px; } .aw .story p { font-size: 17px; line-height: 1.65; margin-bottom: 14px; max-width: 72ch; color: #dbe4f0; } .aw .story .small { font-size: 14px; margin: 0; padding-top: 6px; color: var(--soft); }
 
+.aw .story { container-type: inline-size; } @media (min-width: 1100px) { .aw .story .text { columns: 2; column-gap: 48px; } .aw .story .text p { break-inside: avoid; } }
+
 /* Alerts and the key of a chart */
 .aw .pill { display: inline-block; border-radius: 5px; padding: 3px 12px; font-size: 14px; font-weight: 700; color: #231800; background: #f4b740; }
 .aw .pill.warning { background: #ff9a4d; } .aw .pill.severe { background: #d93b36; color: #fff; }
@@ -58,6 +60,9 @@
 .aw .rows tbody tr, .aw .step, .aw .three > div { animation-delay: calc(.2s + min(sibling-index(), 14) * 45ms); }
 .barlayer .point path { transform-box: fill-box; animation: aw-across .8s .25s cubic-bezier(.2, .9, .25, 1) backwards; animation-delay: calc(.25s + min(sibling-index(), 30) * 22ms); transform-origin: 0 50%; }
 .up .barlayer .point path { animation-name: aw-up; transform-origin: 50% 100%; }
+.wait { opacity: 0; } .wait, .wait * { animation: none !important; } .unseen { opacity: 0; }   /* wait: not on the screen yet */
+:is(.chart, [data-testid=stPlotlyChart])::after { content: ""; position: absolute; top: 8%; bottom: 14%; left: 100%; width: 90px; margin-left: -90px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, #2fe3a930 70%, #7dffe0b0); animation: aw-light-run 1.3s .2s cubic-bezier(.3, .1, .2, 1); }
+@keyframes aw-pop { from { transform: scale(0); } }
 @keyframes aw-rise { from { opacity: 0; transform: translateY(14px); } } @keyframes aw-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes aw-left { from { opacity: 0; transform: translateX(-70px); } } @keyframes aw-right { from { opacity: 0; transform: translateX(70px); } }
 @keyframes aw-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } } @keyframes aw-light-run { from { left: 0; opacity: 1; } 85% { opacity: 1; } to { left: 100%; opacity: 0; } }
@@ -65,4 +70,4 @@
 @keyframes aw-tilt { from { transform: perspective(900px) rotateX(24deg) scale(1.5); } }
 @keyframes aw-light { from { clip-path: circle(0 at 66% 50%); opacity: 1; } 68% { clip-path: circle(75% at 66% 50%); opacity: 1; } to { clip-path: circle(110% at 66% 50%); } }
 @keyframes aw-hit { 20% { background: #2fbfa0; box-shadow: 0 0 34px #2fe3a9; } }
-@media (prefers-reduced-motion: reduce) { .aw *, .aw *::before, .aw *::after, [data-testid] * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .aw *, .aw *::before, .aw *::after, [data-testid], [data-testid] *, [data-testid]::after, [data-testid] *::after { animation: none !important; transition: none !important; } }

@@ -23,7 +23,7 @@ importlib.reload(look)
 DATA_URL = os.getenv(
     "DATA_URL", "https://raw.githubusercontent.com/ayeshahassan15/agentweather/dashboard-data/data.json")
 
-st.set_page_config(page_title="AgentWeather Karachi", page_icon="⛅", layout="wide", initial_sidebar_state=215)
+st.set_page_config(page_title="AgentWeather Karachi", page_icon="⛅", layout="wide", initial_sidebar_state="expanded")
 
 METRICS = {   # column: (name, unit, decimals)
     "temperature": ("Temperature", "°C", 1),
@@ -91,6 +91,10 @@ def tile(name):
 def page_top(title, text, who):
     """Every page starts the same: a banner with a title, what the page shows and what makes it."""
     st.html(look.banner(title, f"{escape(text)} <b>{escape(who)}</b>"))
+    first = {m: points["y"][0] for m, points in load()["forecast"].items() if points["y"]}
+    with st.container(key="motion"):   # the wind of the next hour blows over the banner
+        look.motion()(data={"angle": first.get("wind_direction") or 0, "speed": first.get("wind_speed") or 0,
+                            "rain": first.get("precipitation") or 0}, key=f"motion_{title}")
 
 
 def show_alert(a):
@@ -133,12 +137,11 @@ def page_forecast():
         writer = "Weather Report Agent" if report.source == "llm" else "backup text"
         body = "".join(f"<p>{escape(part)}</p>" for part in report.body.split("\n") if part.strip())
         with tile("report"):
-            st.html(look.html(f'<div class="story"><h2>{escape(report.headline)}</h2>{body}<p class="small">Written by the {writer}, {look.when(report.created_at)}</p></div>'))
+            st.html(look.html(f'<div class="story"><h2>{escape(report.headline)}</h2><div class="text">{body}</div><p class="small">Written by the {writer}, {look.when(report.created_at)}</p></div>'))
     metrics = [m for m in METRICS if m in ahead]
     with tile("table"), st.expander("Show the forecasts as a table"):
         rows = ahead[metrics].round(1).reset_index(names="time")
         st.html(look.table(rows, {"time": ("Time", "time")} | {m: (label(m), "num") for m in metrics}))
-    st.html(look.html('<p class="small">Values are Open-Meteo estimates for the city, not one weather station. Times are Karachi time.</p>'))
 
 
 def page_agents():
@@ -347,7 +350,6 @@ def page_how():
 st.html(f"<style>{look.CSS}</style>")
 latest = pd.Timestamp(load()["latest"])
 late = " late" if now() - latest > pd.Timedelta(hours=3) else ""
-st.sidebar.html(look.html(f'<p class="state{late}">Data from {look.when(latest)}</p><p>Weather data from Open-Meteo and OpenWeather. Times are Karachi time.</p>'))
 st.navigation([
     st.Page(page_forecast, icon=":material/show_chart:", title="Forecast", default=True),
     st.Page(page_agents, icon=":material/smart_toy:", title="Agent activity", url_path="agents"),
@@ -356,3 +358,6 @@ st.navigation([
     st.Page(page_data, icon=":material/search:", title="Explore the data", url_path="data"),
     st.Page(page_how, icon=":material/info:", title="How it works", url_path="how"),
 ], position="sidebar").run()
+st.html(look.html(f'<div class="foot"><p class="state{late}">Data from {look.when(latest)}</p><p>AgentWeather. Weather data from Open-Meteo and OpenWeather. '
+                  'Values are Open-Meteo estimates for the city, not one weather station. Times are Karachi time. '
+                  '<a href="https://github.com/ayeshahassan15/agentweather">Code on GitHub</a></p></div>'))
