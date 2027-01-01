@@ -77,6 +77,37 @@ def test_openweather_can_fail(web):
     assert raw["ow_temperature"].isna().all() and raw["temperature_2m"].notna().all()
 
 
+def test_openmeteo_is_asked_again(web, monkeypatch):
+    import fetch_data
+    waits = []
+    monkeypatch.setattr(fetch_data.time, "sleep", waits.append)
+    web.busy = 2
+    assert len(fetch_data.fetch_openmeteo_weather()) == 48 and waits == [20, 60]
+    web.busy = 3
+    with pytest.raises(Exception):
+        fetch_data.fetch_openmeteo_weather()
+    web.busy = 0
+
+
+def test_aqicn(web, monkeypatch):
+    import aqicn
+    assert aqicn.fetch_aqicn(NOW).empty   # no token
+    monkeypatch.setattr(aqicn.config, "AQICN_TOKEN", "x")
+    web.aqicn = {"A471613": (160, 1), "A401143": ("-", 0)}   # one works, one has no value, one is not reachable
+    rows = aqicn.fetch_aqicn(NOW)
+    assert list(rows["station_id"]) == ["A471613"] and rows["aqi"].iloc[0] == 160 and rows["time"].iloc[0] == NOW - HOUR
+    web.aqicn = {"A471613": (160, 30)}   # too old
+    assert aqicn.fetch_aqicn(NOW).empty
+
+
+def test_score_of_a_direction():
+    from evaluate import score
+    truth = np.array([359.0, 1.0, 90.0, 180.0])
+    assert score(truth, truth, True)["R2"] == pytest.approx(1)
+    near = score(truth, (truth + 2) % 360, True)   # 359 and 1 are neighbours
+    assert near["RMSE"] == pytest.approx(2) and near["R2"] > 0.99
+
+
 def test_training(backfilled):
     import train
     from registry import get_registry, load_current

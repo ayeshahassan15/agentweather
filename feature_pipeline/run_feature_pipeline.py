@@ -11,6 +11,7 @@ import math
 import pandas as pd
 
 import config
+from aqicn import fetch_aqicn
 from features import add_features
 from fuse import fuse_sources, get_raw_table
 from impute import impute
@@ -60,6 +61,10 @@ def run():
     save_table("raw_observations", raw[raw["time"].isin(new["time"])])
     save_table("weather_targets", new_targets)
     save_table("weather_features", new)
+    try:   # an extra source: it must never stop the main one
+        save_table("aqicn_observations", fetch_aqicn(now))
+    except Exception as e:
+        print(f"AQICN: not saved ({type(e).__name__})")
     if "weather_features" in wait_for_jobs():   # this also starts failed jobs again
         raise RuntimeError("the new features are not written, so the agents cannot use them")
 

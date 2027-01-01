@@ -68,12 +68,21 @@ def drift_bars(table):
     return fig
 
 
-def correlation(corr):
-    fig = go.Figure(go.Heatmap(
-        z=corr, x=corr.columns, y=corr.index, zmin=-1, zmax=1, colorscale=DIVERGING, xgap=3, ygap=3, showscale=False,
-        text=corr.round(2), texttemplate="%{text}", textfont={"color": INK}, hovertemplate="%{y} and %{x}: %{z:.2f}<extra></extra>"))
-    _style(fig, 460)
+def _heat(z, height, **more):
+    """z: a table. Every cell shows its number."""
+    fig = go.Figure(go.Heatmap(z=z, x=z.columns, y=z.index, xgap=3, ygap=3, showscale=False, text=z.round(2), textfont={"color": INK}, **more))
+    _style(fig, height)
     fig.update_layout(hovermode="closest")
     fig.update_xaxes(linecolor=CLEAR)
-    fig.update_yaxes(autorange="reversed", showgrid=False, nticks=len(corr), ticksuffix="  ")
+    fig.update_yaxes(autorange="reversed", showgrid=False, nticks=len(z), ticksuffix="  ")
     return fig
+
+
+def correlation(corr):
+    return _heat(corr, 460, zmin=-1, zmax=1, colorscale=DIVERGING, texttemplate="%{text}", hovertemplate="%{y} and %{x}: %{z:.2f}<extra></extra>")
+
+
+def wind_months(share):
+    """share: percent of the hours, one row for each direction and one column for each month."""
+    return _heat(share, 340, zmin=0, colorscale=[[0, "#16202f"], [1, "#1f9c7c"]], texttemplate="%{text}%",
+                 hovertemplate="%{x}, from %{y}: %{z}% of the hours<extra></extra>")

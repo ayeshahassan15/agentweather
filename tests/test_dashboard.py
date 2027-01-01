@@ -36,3 +36,11 @@ def test_web_export(backfilled):
     text = json.dumps(export_web.build(), allow_nan=False)   # NaN would break the website
     assert len(text) < 1_000_000
     assert len(json.loads(text)["past"]["temperature"]["y"]) == 25
+
+
+def test_wind_eda():
+    import export_web
+    import pandas as pd
+    wind = export_web.wind_eda(pd.DataFrame({"wind_direction": [350, 10, 45, 225], "wind_speed": [1.0, 3, 5, 7], "month": [1, 1, 1, 2]}))
+    assert wind["share"]["y"] == [50, 25, 0, 0, 0, 25, 0, 0] and wind["speed"]["y"][0] == 2   # 350 and 10 are both north
+    assert wind["month"]["x"] == [1, 2] and wind["month"]["z"][5] == [0, 100]

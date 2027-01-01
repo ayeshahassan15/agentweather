@@ -4,8 +4,10 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.append(str(Path(__file__).resolve().parents[1] / "training_pipeline"))
+for folder in ("training_pipeline", "dashboard"):
+    sys.path.append(str(Path(__file__).resolve().parents[1] / folder))
 
+from export_web import wind_eda
 from registry import get_registry, registry_name
 from store import TABLES, read_table
 from targets import TARGET_SOURCES
@@ -23,6 +25,7 @@ def run():
         if name == "weather_features":
             hours = pd.date_range(df["time"].min(), df["time"].max(), freq="h")
             print(f"  missing hours: {len(hours.difference(df['time']))}")
+            print("  wind direction:", wind_eda(df))
 
     print("\nMODEL REGISTRY")
     registry = get_registry()

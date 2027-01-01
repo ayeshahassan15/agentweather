@@ -12,6 +12,7 @@ TABLES = {
     "raw_observations": (1, ["time"], "time", "Raw hourly data from Open-Meteo and OpenWeather for Karachi"),
     "weather_features": (2, ["time"], "time", "Hourly fused weather and air quality features for Karachi"),
     "weather_targets": (1, ["time"], "time", "24-hour-ahead targets for each hour in Karachi"),
+    "aqicn_observations": (1, ["station_id", "time"], "time", "Measured AQI from the AQICN stations in Karachi"),
     "forecast_ledger": (1, ["metric", "target_time"], "made_at", "Every forecast the Forecast Agent made"),
     "alerts": (1, ["alert_id"], "created_at", "Hazard alerts for the public, sensitive groups and outdoor workers"),
     "weather_reports": (1, ["report_id"], "created_at", "News-style weather reports"),

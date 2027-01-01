@@ -250,7 +250,7 @@ def page_models():
         show(charts.bars(mine["model"], mine["rmse"], METRICS[metric][1], height=60 + 40 * len(mine), horizontal=True, best=0))
         st.html(look.table(mine, {"model": ("Model", ""), "rmse": ("RMSE", "num"), "mae": ("MAE", "num"), "r2": ("R²", "num")}))
         st.html(look.html("<p class='small'>The bars show RMSE, the typical error: shorter is better. Yesterday's value means: the same value as "
-                          "24 hours before." + (" R² has no meaning for an angle." if metric == "wind_direction" else "") + "</p>"))
+                          "24 hours before." + (" R² is calculated on the sine and cosine of the angle." if metric == "wind_direction" else "") + "</p>"))
     shap = table("shap")
     shap = shap[shap["metric"] == metric] if len(shap) else shap
     if len(shap):
@@ -272,6 +272,10 @@ def page_models():
             show(charts.lines({"What happened": curve(history["actual"]), "Forecast": curve(history["forecast"])}, METRICS[metric][1]))
 
 
+def month_name(number):
+    return pd.Timestamp(2024, int(number), 1).strftime("%b")
+
+
 def page_data():
     data = load()
     page_top("Explore the data", f"What a year of Karachi weather looks like: {data['hours']:,} hours since {pd.Timestamp(data['first']):%d %b %Y}. "
@@ -281,20 +285,33 @@ def page_data():
                           label_visibility="collapsed") or "temperature"
     name, unit, _ = METRICS[metric]
     eda = data["eda"][metric]
-    with tile("daily"):
-        st.header(f"{name}, average of each day")
-        show(charts.lines({name: curve(eda["daily"])}, unit))
-    a, b, c = st.columns(3)
-    with a, tile("hour"):
-        st.header("By hour of the day")
-        show(charts.bars(eda["hour"]["x"], eda["hour"]["y"], unit))
-    with b, tile("month"):
-        st.header("By month")
-        names = [pd.Timestamp(2024, int(m), 1).strftime("%b") for m in eda["month"]["x"]]
-        show(charts.bars(names, eda["month"]["y"], unit))
-    with c, tile("values"):
-        st.header("Hours at each value")
-        show(charts.bars(eda["values"]["x"], eda["values"]["y"]))
+    if "share" in eda:   # a wind direction is a circle, so it has no average: we count the hours instead
+        with tile("daily"):
+            st.header("Wind direction in each month")
+            show(charts.wind_months(pd.DataFrame(eda["month"]["z"], index=eda["month"]["y"], columns=[month_name(m) for m in eda["month"]["x"]])))
+            st.html(look.html('<p class="small">How often the wind came from each direction, in percent of the hours of that month.</p>'))
+        a, b = st.columns(2)
+        with a, tile("hour"):
+            st.header("How often the wind comes from there")
+            show(charts.bars(eda["share"]["x"], eda["share"]["y"], "%"))
+        with b, tile("values"):
+            st.header("Average speed of this wind")
+            show(charts.bars(eda["speed"]["x"], eda["speed"]["y"], "m/s"))
+    else:
+        with tile("daily"):
+            st.header(f"{name}, average of each day")
+            show(charts.lines({name: curve(eda["daily"])}, unit))
+        a, b, c = st.columns(3)
+        with a, tile("hour"):
+            st.header("By hour of the day")
+            show(charts.bars(eda["hour"]["x"], eda["hour"]["y"], unit))
+        with b, tile("month"):
+            st.header("By month")
+            names = [month_name(m) for m in eda["month"]["x"]]
+            show(charts.bars(names, eda["month"]["y"], unit))
+        with c, tile("values"):
+            st.header("Hours at each value")
+            show(charts.bars(eda["values"]["x"], eda["values"]["y"]))
     with tile("correlation"):
         st.header("Which values move together")
         names = ["PM2.5" if m == "pm2_5" else label(m) for m in data["correlation"]["names"]]

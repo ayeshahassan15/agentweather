@@ -4,14 +4,30 @@
 #  (called a DataFrame in pandas, like an Excel sheet where each row is one hour and each 
 # column is one measurement).
 
+import time
+
 import requests
 import pandas as pd
 import config
 
 
+def _ask_openmeteo(url, params, waits=(20, 60)):
+    """Open-Meteo is sometimes slow or asks us to wait (error 429). Then we try again, up to three times in all."""
+    for wait in (*waits, None):
+        try:
+            response = requests.get(url, params=params, timeout=30)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as e:
+            if wait is None:
+                raise
+            print(f"Open-Meteo did not answer ({type(e).__name__}), trying again in {wait} seconds")
+            time.sleep(wait)
+
+
 def fetch_openmeteo_weather(past_days=1):
     """Ask Open-Meteo for hourly weather and return it as a table."""
-    response = requests.get(
+    response = _ask_openmeteo(
         "https://api.open-meteo.com/v1/forecast",
         params={
             "latitude": config.LAT,
@@ -26,9 +42,7 @@ def fetch_openmeteo_weather(past_days=1):
             "forecast_days": 1,
             "timezone": config.TIMEZONE,
         },
-        timeout=15,
     )
-    response.raise_for_status()
 
     table = pd.DataFrame(response.json()["hourly"])
     table["time"] = pd.to_datetime(table["time"])
@@ -37,7 +51,7 @@ def fetch_openmeteo_weather(past_days=1):
 
 def fetch_openmeteo_air_quality(past_days=1):
     """Ask Open-Meteo for hourly air quality and return it as a table."""
-    response = requests.get(
+    response = _ask_openmeteo(
         "https://air-quality-api.open-meteo.com/v1/air-quality",
         params={
             "latitude": config.LAT,
@@ -50,9 +64,7 @@ def fetch_openmeteo_air_quality(past_days=1):
             "forecast_days": 1,
             "timezone": config.TIMEZONE,
         },
-        timeout=15,
     )
-    response.raise_for_status()
 
     table = pd.DataFrame(response.json()["hourly"])
     table["time"] = pd.to_datetime(table["time"])

@@ -186,7 +186,7 @@ function modelsPage() {
     sideBars("RMSE per model", scores.map(s => s.model), scores.map(s => s.rmse), { xaxis: suffix(m) },
       { marker: { color: scores.map((s, i) => i ? PALE : TEAL), cornerradius: 3 } }, 60 + 40 * scores.length),
     table(scores, [["model", "Model"], ["rmse", "RMSE", "num"], ["mae", "MAE", "num"], ["r2", "R²", "num"]]),
-    small("The bars show RMSE, the typical error: shorter is better. Yesterday's value means: the same value as 24 hours before." + (m === "wind_direction" ? " R² has no meaning for an angle." : ""))));
+    small("The bars show RMSE, the typical error: shorter is better. Yesterday's value means: the same value as 24 hours before." + (m === "wind_direction" ? " R² is calculated on the sine and cosine of the angle." : ""))));
   if (shap.length) two.append(tile(text("h2", "What drives the forecast"),
     sideBars("SHAP values", shap.map(s => capital(readable(s.feature).replace("pm2_5", "PM2.5").replaceAll("_", " "))), shap.map(s => s.importance), {}, {}, 400),
     small(`SHAP values of the ${MODELS[shap[0].model]} model. A longer bar moves the forecast more. If SARIMAX or yesterday's value wins, we explain the best model that uses features.`)));
@@ -200,15 +200,27 @@ function modelsPage() {
 function dataPage() {
   const first = at(D.first + "T00:00").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
   page.append(banner("Explore the data", `What a year of Karachi weather looks like: ${D.hours.toLocaleString("en")} hours since ${first}. We looked at this before we chose the models.`, "Made by the feature pipeline."), metricPills(Object.keys(D.eda)));
-  const e = D.eda[chosen], names = D.correlation.names.map(n => n === "pm2_5" ? "PM2.5" : name(n));
-  page.append(tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, TEAL)], { yaxis: suffix(chosen) }, 320)),
+  const e = D.eda[chosen];
+  page.append(...(e.share ? windCharts(e) : valueCharts(e)), correlationTile());
+}
+const heat = (x, y, z, layout, more) => [[{ type: "heatmap", x, y, z, xgap: 3, ygap: 3, text: z, textfont: { color: INK }, showscale: false, ...more }],
+  { hovermode: "closest", xaxis: { linecolor: CLEAR }, yaxis: { autorange: "reversed", showgrid: false, nticks: y.length, ticksuffix: "  " }, ...layout }];
+function windCharts(e) {   // a direction is a circle, so it has no average: we count the hours instead
+  return [tile(text("h2", "Wind direction in each month"), chart("Wind direction in each month", ...heat(e.month.x.map(i => MONTHS[i - 1]), e.month.y, e.month.z, {},
+      { zmin: 0, colorscale: [[0, "#16202f"], [1, "#1f9c7c"]], texttemplate: "%{text}%", hovertemplate: "%{x}, from %{y}: %{z}% of the hours<extra></extra>" }), 340),
+    small("How often the wind came from each direction, in percent of the hours of that month.")),
+  el("div", { className: "two" }, bars("How often the wind comes from there", e.share.x, e.share.y, "humidity"), bars("Average speed of this wind", e.speed.x, e.speed.y, "wind_speed"))];
+}
+function valueCharts(e) {
+  return [tile(text("h2", `${name(chosen)}, average of each day`), chart(name(chosen), [line(name(chosen), e.daily, TEAL)], { yaxis: suffix(chosen) }, 320)),
     el("div", { className: "thirds" }, bars("By hour of the day", e.hour.x, e.hour.y, chosen),
-      bars("By month", e.month.x.map(i => MONTHS[i - 1]), e.month.y, chosen), bars("Hours at each value", e.values.x, e.values.y)),
-    tile(text("h2", "Which values move together"), chart("Correlation", [{ type: "heatmap", x: names, y: names, z: D.correlation.z,
-      zmin: -1, zmax: 1, xgap: 3, ygap: 3, colorscale: [[0, "#2f6fd6"], [0.5, "#1a2536"], [1, "#b8691c"]], text: D.correlation.z, texttemplate: "%{text}", textfont: { color: INK },
-      hovertemplate: "%{y} and %{x}: %{z:.2f}<extra></extra>", showscale: false }],
-    { hovermode: "closest", xaxis: { linecolor: CLEAR }, yaxis: { autorange: "reversed", showgrid: false, nticks: names.length, ticksuffix: "  " } }, 460),
-    small("Correlation: 1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link.")));
+      bars("By month", e.month.x.map(i => MONTHS[i - 1]), e.month.y, chosen), bars("Hours at each value", e.values.x, e.values.y))];
+}
+function correlationTile() {
+  const names = D.correlation.names.map(n => n === "pm2_5" ? "PM2.5" : name(n));
+  return tile(text("h2", "Which values move together"), chart("Correlation", ...heat(names, names, D.correlation.z, {},
+    { zmin: -1, zmax: 1, colorscale: [[0, "#2f6fd6"], [0.5, "#1a2536"], [1, "#b8691c"]], texttemplate: "%{text}", hovertemplate: "%{y} and %{x}: %{z:.2f}<extra></extra>" }), 460),
+  small("Correlation: 1 means they rise together, -1 means one rises when the other falls, 0 means no straight-line link."));
 }
 
 function howPage() {

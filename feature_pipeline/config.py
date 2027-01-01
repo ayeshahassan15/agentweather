@@ -19,6 +19,7 @@ TIMEZONE = "Asia/Karachi"
 OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")
 HOPSWORKS_API_KEY = os.getenv("HOPSWORKS_API_KEY")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+AQICN_TOKEN = os.getenv("AQICN_TOKEN")   # not needed: without it, the AQICN stations are skipped
 
 # Hopsworks details (not secret)
 HOPSWORKS_HOST = "eu-west.cloud.hopsworks.ai"

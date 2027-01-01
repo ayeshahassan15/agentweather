@@ -54,6 +54,8 @@ class Web:
     holes = {}          # {column: [times]} values missing from the API
     llm = None          # function(prompt) -> text, or raises
     github_calls = []
+    aqicn = {}          # {station: (aqi, hours ago)}
+    busy = 0            # how many times Open-Meteo answers "too many requests" first
 
 
 def _reply(data, status=200):
@@ -64,7 +66,14 @@ def _reply(data, status=200):
 
 
 def fake_get(url, params=None, **_):
+    if "waqi.info" in url:
+        aqi, age = Web.aqicn[url.split("/")[-2]]
+        return _reply({"status": "ok", "data": {"aqi": aqi, "iaqi": {"pm25": {"v": aqi}},
+                                                "time": {"iso": f"{NOW - pd.Timedelta(hours=age):%Y-%m-%dT%H:%M:%S}+05:00"}}})
     if "open-meteo" in url:
+        if Web.busy:
+            Web.busy -= 1
+            return _reply({}, 429)
         if "start_date" in params:
             start, end = pd.Timestamp(params["start_date"]), pd.Timestamp(params["end_date"])
         else:

@@ -5,8 +5,13 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from data import load_data, time_split, target_columns
 
 
+def _circle(angle):
+    rad = np.radians(angle)
+    return np.column_stack([np.sin(rad), np.cos(rad)])
+
+
 def score(y_true, y_pred, is_direction=False):
-    """Return RMSE, MAE and R2. Wind direction uses the shortest angle."""
+    """Return RMSE, MAE and R2. Wind direction uses the shortest angle, and R2 of its sine and cosine together."""
     y_true = np.asarray(y_true, dtype=float)
     y_pred = np.asarray(y_pred, dtype=float)
 
@@ -15,7 +20,8 @@ def score(y_true, y_pred, is_direction=False):
         return {
             "RMSE": float(np.sqrt(np.mean(diff ** 2))),
             "MAE": float(np.mean(np.abs(diff))),
-            "R2": float("nan"),                      # R2 is not meaningful for angles
+            # An angle has no normal R2 (359 and 1 are neighbours). Its sine and cosine have one.
+            "R2": float(r2_score(_circle(y_true), _circle(y_pred), multioutput="variance_weighted")),
         }
 
     return {

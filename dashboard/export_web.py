@@ -43,6 +43,21 @@ def last_run(table):
     return table[table["time"] == table["time"].max()] if len(table) else table
 
 
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def wind_eda(data):
+    """Wind direction is a circle, so an average has no meaning. We count the hours of each of 8 directions."""
+    data = data.dropna(subset=["wind_direction"])
+    side = pd.Series(((data["wind_direction"] + 22.5) // 45 % 8).astype(int), index=data.index)
+    month = pd.crosstab(side, data["month"], normalize="columns").reindex(range(8), fill_value=0) * 100
+    return {
+        "share": {"x": COMPASS, "y": (side.value_counts(normalize=True).reindex(range(8), fill_value=0) * 100).round(1).tolist()},
+        "speed": {"x": COMPASS, "y": [None if pd.isna(v) else round(float(v), 2) for v in data["wind_speed"].groupby(side).mean().reindex(range(8))]},
+        "month": {"x": [int(m) for m in month.columns], "y": COMPASS, "z": month.round(0).astype(int).values.tolist()},
+    }
+
+
 def build():
     features = read_table("weather_features", required=True).sort_values("time")
     data = features.set_index("time")
@@ -65,7 +80,7 @@ def build():
                 history[metric] = {"forecast": series(done), "actual": series(data[metric].loc[done.index])}
 
     eda = {}
-    for metric in METRICS[:-1]:   # averages have no meaning for wind direction
+    for metric in METRICS[:-1]:   # wind direction has its own charts, see wind_eda
         counts, edges = np.histogram(data[metric].dropna(), bins=20)
         eda[metric] = {
             "daily": series(data[metric].resample("D").mean()),
@@ -73,6 +88,7 @@ def build():
             "month": series(data.groupby("month")[metric].mean()),
             "values": {"x": ((edges[:-1] + edges[1:]) / 2).round(3).tolist(), "y": counts.tolist()},
         }
+    eda["wind_direction"] = wind_eda(data)
     corr = data[METRICS[:-1] + ["pm2_5"]].corr().round(2)
 
     if len(drift):

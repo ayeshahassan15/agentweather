@@ -46,6 +46,7 @@ jobs:
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
       OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      AQICN_TOKEN: ${{ secrets.AQICN_TOKEN }}   # not needed: without it, the AQICN stations are skipped
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
