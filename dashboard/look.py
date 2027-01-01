@@ -56,7 +56,7 @@ CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("c
 [data-testid=stSidebarNavLink][aria-current=page] { background: linear-gradient(90deg, #143c46, #0f2a3b); } [data-testid=stSidebarNavLink][aria-current=page] * { color: #fff; }
 /* On a computer it is a thin row of icons with names, like on the website */
 @media (min-width: 861px) {
-  [data-testid=stSidebar] { width: 88px !important; min-width: 88px !important; max-width: 88px !important; } [data-testid=stSidebar] > div:not([data-testid=stSidebarContent]), [data-testid=stSidebarCollapseButton], [data-testid=stLogoSpacer], [data-testid=stSidebarUserContent] { display: none; }
+  [data-testid=stSidebar] { width: 88px !important; min-width: 88px !important; max-width: 88px !important; transform: none !important; } [data-testid=stExpandSidebarButton] { display: none; } [data-testid=stSidebar] > div:not([data-testid=stSidebarContent]), [data-testid=stSidebarCollapseButton], [data-testid=stLogoSpacer], [data-testid=stSidebarUserContent] { display: none; }
   [data-testid=stSidebarContent] { width: 88px; padding: 0 !important; overflow-x: hidden; scrollbar-width: none; scrollbar-gutter: auto; }
   [data-testid=stSidebarHeader] { height: 61px; min-height: 0; margin: 0; padding: 18px 0 0; justify-content: center; align-items: flex-start; } [data-testid=stSidebarHeader]::before { content: "AW"; font-size: 18px; line-height: 27px; padding: 0; margin: 0; }
   [data-testid=stSidebarNav], [data-testid=stSidebarNav] ul, [data-testid=stSidebarNav] li, [data-testid=stSidebarNavLinkContainer] { padding: 0 !important; margin: 0 !important; width: 100%; } [data-testid=stSidebarNav] li { margin-bottom: 6px !important; }
