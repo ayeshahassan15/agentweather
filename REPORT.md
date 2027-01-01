@@ -1,6 +1,6 @@
 # AgentWeather: project report
 
-> Results are from the live system up to 31 December 2026, 11 PM (Karachi time). It has been running since 29 December.
+> Results are from the live system up to 1 January 2027, 6 PM (Karachi time). It has been running since 29 December.
 
 ## 1. Goal
 
@@ -15,8 +15,11 @@ direction) for Karachi, 24 hours ahead, with a fully automatic system and an age
 | Open-Meteo air quality | US AQI, PM2.5, PM10, NO₂, O₃, SO₂, CO |
 | OpenWeather (free plan) | Second source, kept as separate `ow_` columns |
 
-- **AQICN was replaced.** The brief suggests it, but it had no working Karachi station: the last update was in
-  March 2025, and a search by coordinates returned Ahmedabad.
+- **AQICN is an extra source, not the main one.** Its US Consulate station in Karachi stopped in March 2025, and a search by
+  coordinates returned Ahmedabad. AQICN also lists newer sensors in Karachi (Saddar Town, University of Karachi, Keamari),
+  but its free API has no history, so models cannot learn from them. So Open-Meteo is the main source of air quality.
+  The pipeline can store the measured values of these sensors in their own table, `aqicn_observations`, when an
+  AQICN token is set (`feature_pipeline/aqicn.py`).
 - **Fusion rule: source priority.** Open-Meteo is the main value. We first averaged both sources, but OpenWeather
   has no free weather history, so past rows and live rows would have been built differently (train/serve skew).
 - **Limitation:** Open-Meteo values are model estimates for the area, not readings from one station.
@@ -36,6 +39,8 @@ direction) for Karachi, 24 hours ahead, with a fully automatic system and an age
 - Temperature, humidity, UV and wind speed repeat strongly every day.
 - AQI is worst in December and January, and cleanest in August and September.
 - Rain is 0 mm in almost all hours, which makes it the hardest metric.
+- Wind comes from the west (34% of the hours) and south-west (29%) most of the time, and this is also the fastest wind
+  (3.3 to 3.6 m/s on average). In December and January it turns: north and north-east are the most common then.
 - Correlation with the value 24 hours later: UV 0.98, temperature 0.97, humidity 0.84, wind speed 0.71, AQI 0.70,
   rain probability 0.19, rain 0.01. So the naive baseline is hard to beat for UV and temperature.
 
@@ -83,7 +88,8 @@ First live training run, 29 December 2026 (validation: the 30 days up to 28 Dece
 - The winners changed between November and December. This is why training runs every day.
 - An R² near 0 for rain means the model is no better than always saying the average. December was almost dry, so
   there was nearly nothing to learn from or to test on.
-- R² is not reported for wind direction, because it has no clear meaning for an angle.
+- An angle has no normal R² (359° and 1° are neighbours). Since 1 January 2027 we calculate R² for wind direction on its
+  sine and cosine together. The tables here are from before that, so they show "no R²".
 
 Latest training run, 31 December 2026, 06:56. RMSE of every model:
 
@@ -146,29 +152,33 @@ First live run, 29 December 2026: both LLM calls worked (typical time 0.5 s), on
 0.35). It opened a GitHub issue and started an extra training run by itself. That run kept all current models,
 because no new model was better.
 
-Live results from 30 December, 12 AM, to 31 December, 11 PM (48 finished forecasts per metric):
+Live results from 30 December, 12 AM, to 1 January, 6 PM (67 finished forecasts per metric). Naive is the value from
+24 hours before, on the same hours:
 
-| Metric | Live RMSE | Validation RMSE of the model in use |
-|---|---|---|
-| AQI | 15.85 | 18.61 |
-| Temperature (°C) | 1.77 | 1.59 |
-| Rain (mm) | 0.00 | 0.02 |
-| Chance of rain (%) | 1.60 | 4.52 |
-| Humidity (%) | 7.09 | 14.43 |
-| UV index | 0.42 | 0.15 |
-| Wind speed (m/s) | 1.83 | 0.85 |
-| Wind direction (°) | 14.4 | 57.0 |
+| Metric | Live RMSE | Naive RMSE | Validation RMSE |
+|---|---|---|---|
+| AQI | **14.31** | 16.32 | 18.43 |
+| Temperature (°C) | **1.73** | 1.90 | 1.57 |
+| Rain (mm) | 0.002 | **0.000** | 0.017 |
+| Chance of rain (%) | 1.40 | **0.37** | 4.54 |
+| Humidity (%) | 9.54 | **5.48** | 14.54 |
+| UV index | 0.38 | 0.38 | 0.15 |
+| Wind speed (m/s) | 1.65 | **1.57** | 0.79 |
+| Wind direction (°) | 13.2 | **10.4** | 57.0 |
 
 | Question | Result |
 |---|---|
-| Alerts written, and how many came true (hazard really happened) | 2 written. The dry air alert for 30 December came true (14% measured). The AQI alert for 1 January, 6 PM, was not finished yet |
-| Hazards that happened without an alert | 1: very dry air on 31 December (11 to 14% from 1 PM to 6 PM). The forecast was 20 to 30%, so the rule was not reached |
-| Drift events, and what training did about them | 7: data drift in humidity and temperature on three checks, and model drift in wind speed (2.38, limit 1.5). The three data drift checks each started a training run. The wind speed event only alerted the team, because training had already been requested in the last 24 hours |
-| LLM calls: total, failed, typical time | 5 calls, 0 failed, 0.5 s |
+| Alerts written, and how many came true (hazard really happened) | 2 written. The dry air alert for 30 December came true (14% measured). The AQI alert for 1 January, 6 PM (forecast 102, limit 101) did not |
+| Hazards that happened without an alert | 2: very dry air on 31 December and on 1 January. The humidity forecast was too high, so the rule was not reached |
+| Drift events, and what training did about them | 11: data drift in humidity and temperature on all four daily checks, and in wind speed once, and model drift in wind speed twice (2.4, limit 1.5). Training was requested at most once in 24 hours. New models replaced the old ones only when they were better |
+| LLM calls: total, failed, typical time | 6 calls, 0 failed, 0.5 s |
 | Reports and alerts that used the fixed text | None |
 
-- **Two days are a short test.** The numbers show that the system works, but not yet how good it is over a season.
-- **Wind speed is the weakest live forecast.** Its error is about twice the validation error, and the Drift Agent found this by itself.
+- **The models beat the naive forecast for AQI and temperature, but not for the others yet.** These days were dry and very
+  alike, and then "the same as yesterday" is hard to beat. Over the 30 validation days the models were better for most metrics.
+- **Less than three days are a short test.** The numbers show that the system works, but not yet how good it is over a season.
+- **Humidity is the most important one to improve:** both missed hazards were dry air.
+- **Wind speed** has about twice its validation error, and the Drift Agent found this by itself.
 
 ## 7. Issues and fixes
 
@@ -192,7 +202,7 @@ Live results from 30 December, 12 AM, to 31 December, 11 PM (48 finished forecas
 | The dashboard waited forever when the Hopsworks key was missing | It now reads one public data file and needs no key |
 | One page showed an alert as active, another as finished | Both pages now use the present Karachi time |
 | Three hourly runs failed on 31 December and 1 January: twice a Hopsworks writing job failed, once its Kafka service did not answer | Saving is now tried up to three times, and failed jobs are started again. The next runs filled the missing hours by themselves |
-| Two hourly runs failed on 1 January: Open-Meteo answered too slowly, then refused requests for a while (error 429) | No change was needed. The next run filled the three missing hours by itself |
+| Two hourly runs failed on 1 January: Open-Meteo answered too slowly, then refused requests for a while (error 429) | The next run filled the three missing hours by itself. Now each run also asks up to three times |
 
 ## 8. Links
 

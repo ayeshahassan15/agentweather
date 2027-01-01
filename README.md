@@ -53,6 +53,7 @@ Create a file named `.env` (never commit it):
 HOPSWORKS_API_KEY=...
 OPENWEATHER_API_KEY=...
 GROQ_API_KEY=...
+AQICN_TOKEN=...          # not needed: adds the measured AQI of the AQICN stations in Karachi
 ```
 
 ```powershell
@@ -63,10 +64,15 @@ streamlit run dashboard\app.py                    # dashboard
 python -m pytest tests                            # tests (about 3 minutes)
 ```
 
-On GitHub, the same three keys are saved under **Settings → Secrets and variables → Actions**.
+On GitHub, the same keys are saved under **Settings → Secrets and variables → Actions**.
 The dashboards need no keys: they read one public data file that the hourly job writes.
 
 ## Tables in the Feature Store
 
-`raw_observations`, `weather_features`, `weather_targets`, `forecast_ledger`, `alerts`, `weather_reports`,
+`raw_observations`, `aqicn_observations` (only with an AQICN token), `weather_features`, `weather_targets`, `forecast_ledger`, `alerts`, `weather_reports`,
 `drift_log`, `agent_call_log`, `agent_failure_log`, `agent_decision_log`, `model_scores`, `model_explanations`
+
+## Data
+
+Weather and air quality: [Open-Meteo](https://open-meteo.com) and [OpenWeather](https://openweathermap.org). Measured AQI of single stations:
+[World Air Quality Index Project](https://aqicn.org). Map: OpenStreetMap contributors, Overture Maps.

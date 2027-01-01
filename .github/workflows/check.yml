@@ -24,9 +24,7 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
       - name: Tests (on made-up data)
-        run: |
-          pip install pytest -r dashboard/requirements.txt
-          python -m pytest tests -q
+        run: python -m pytest tests -q
       - name: Feature Store and Model Registry
         if: ${{ !cancelled() }}
         run: python feature_pipeline/check_hopsworks.py
