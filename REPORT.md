@@ -40,7 +40,8 @@ direction) for Karachi, 24 hours ahead, with a fully automatic system and an age
 - AQI is worst in December and January, and cleanest in August and September.
 - Rain is 0 mm in almost all hours, which makes it the hardest metric.
 - Wind comes from the west (34% of the hours) and south-west (29%) most of the time, and this is also the fastest wind
-  (3.3 to 3.6 m/s on average). In December and January it turns: north and north-east are the most common then.
+  (3.3 to 3.6 m/s on average). In December and January it turns, and north-east is the most common then
+  (36% and 48%).
 - Correlation with the value 24 hours later: UV 0.98, temperature 0.97, humidity 0.84, wind speed 0.71, AQI 0.70,
   rain probability 0.19, rain 0.01. So the naive baseline is hard to beat for UV and temperature.
 
@@ -170,7 +171,7 @@ Live results from 30 December, 12 AM, to 1 January, 6 PM (67 finished forecasts 
 |---|---|
 | Alerts written, and how many came true (hazard really happened) | 2 written. The dry air alert for 30 December came true (14% measured). The AQI alert for 1 January, 6 PM (forecast 102, limit 101) did not |
 | Hazards that happened without an alert | 2: very dry air on 31 December and on 1 January. The humidity forecast was too high, so the rule was not reached |
-| Drift events, and what training did about them | 11: data drift in humidity and temperature on all four daily checks, and in wind speed once, and model drift in wind speed twice (2.4, limit 1.5). Training was requested at most once in 24 hours. New models replaced the old ones only when they were better |
+| Drift events, and what training did about them | 11: data drift in humidity and temperature on all four daily checks, and in wind speed once, and model drift in wind speed twice (2.4, limit 1.5). The four daily checks each started a training run. New models replaced the old ones only when they were better |
 | LLM calls: total, failed, typical time | 6 calls, 0 failed, 0.5 s |
 | Reports and alerts that used the fixed text | None |
 
