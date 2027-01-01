@@ -26,7 +26,7 @@ TOUCH = "\n".join(line for line in read("room.css").splitlines() if line.startsw
 # --side is the free space left and right of the content. The top of a page goes over it, from edge to edge.
 CSS = read("look.css").replace("banner.webp", picture("banner.webp")).replace("city.svg", picture("city.svg")) + """
 [data-testid=stMain] { container-type: inline-size; }
-[data-testid=stMainBlockContainer] { --side: max(32px, (100cqw - 1240px) / 2); max-width: none; padding: 0 var(--side) 3rem; }
+[data-testid=stMainBlockContainer] { --side: max(32px, (100cqw - 1240px) / 2); max-width: none; padding: 0 var(--side) 3rem; overflow-x: clip; }
 [data-testid=stHeader] { background: none; } [data-testid=stToolbarActions], [data-testid=stExpandSidebarButton] { background: #0a1019; border-radius: 8px; }
 .aw .banner, .st-key-room { margin: 0 calc(-1 * var(--side)) 10px; width: 100cqw; max-width: none; } .aw .banner { padding: 68px var(--side) 64px; }
 .st-key-room { --bar: 40px; --top: 40px; margin-top: -14px; padding-top: 40px; background: #0a1019; }   /* --top: the map is that much lower than the screen */
