@@ -83,7 +83,7 @@ def _match_types(df, group):
     return df
 
 
-def save_table(name, df, wait=False):
+def save_table(name, df, tries=3):
     """Add rows to a table. Rows with the same primary key are replaced."""
     if df is None or len(df) == 0:
         print(f"{name}: nothing new to save")
@@ -102,8 +102,16 @@ def save_table(name, df, wait=False):
     df = _match_types(df, group)
     if len(df) == 0:
         return
-    job, _ = group.insert(df, wait=wait)
-    if job is not None and not wait:
+    for attempt in range(1, tries + 1):
+        try:
+            job, _ = group.insert(df, wait=False)
+            break
+        except Exception as e:   # the connection to the Hopsworks queue sometimes breaks for a moment
+            if attempt == tries:
+                raise
+            print(f"{name}: could not save ({type(e).__name__}), trying again")
+            time.sleep(20 * attempt)
+    if job is not None:
         _jobs[name] = job
     print(f"{name}: saved {len(df)} rows")
 

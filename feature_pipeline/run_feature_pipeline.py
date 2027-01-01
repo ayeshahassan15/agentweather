@@ -59,8 +59,9 @@ def run():
     # 4) Save. We wait for the features, because the agents read them next.
     save_table("raw_observations", raw[raw["time"].isin(new["time"])])
     save_table("weather_targets", new_targets)
-    save_table("weather_features", new, wait=True)
-    wait_for_jobs()
+    save_table("weather_features", new)
+    if "weather_features" in wait_for_jobs():   # this also starts failed jobs again
+        raise RuntimeError("the new features are not written, so the agents cannot use them")
 
 
 if __name__ == "__main__":
