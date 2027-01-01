@@ -191,7 +191,8 @@ Live results from 30 December, 12 AM, to 31 December, 11 PM (48 finished forecas
 | GitHub starts scheduled hourly runs late or skips them | Each run also fills the missed hours. A timer workflow starts the next run about every hour |
 | The dashboard waited forever when the Hopsworks key was missing | It now reads one public data file and needs no key |
 | One page showed an alert as active, another as finished | Both pages now use the present Karachi time |
-| Two hourly runs failed on 31 December: once a Hopsworks writing job failed, once its Kafka service did not answer | No change was needed. The next runs filled the missing hours by themselves |
+| Three hourly runs failed on 31 December and 1 January: twice a Hopsworks writing job failed, once its Kafka service did not answer | Saving is now tried up to three times, and failed jobs are started again. The next runs filled the missing hours by themselves |
+| Two hourly runs failed on 1 January: Open-Meteo answered too slowly, then refused requests for a while (error 429) | No change was needed. The next run filled the three missing hours by itself |
 
 ## 8. Links
 
