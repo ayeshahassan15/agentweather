@@ -18,8 +18,12 @@ direction) for Karachi, 24 hours ahead, with a fully automatic system and an age
 - **AQICN is an extra source, not the main one.** Its US Consulate station in Karachi stopped in March 2025, and a search by
   coordinates returned Ahmedabad. AQICN also lists newer sensors in Karachi (Saddar Town, University of Karachi, Keamari),
   but its free API has no history, so models cannot learn from them. So Open-Meteo is the main source of air quality.
-  The pipeline can store the measured values of these sensors in their own table, `aqicn_observations`, when an
-  AQICN token is set (`feature_pipeline/aqicn.py`).
+  The hourly job stores the measured values of these sensors in their own table, `aqicn_observations`
+  (`feature_pipeline/aqicn.py`), so that we can compare them with the estimates.
+- **First comparison, 1 January 2027, 6 PM:** the sensors measured an AQI of 142 (University of Karachi) and 160 (Keamari).
+  Open-Meteo estimated 82 for the same hour. Saddar Town gave no answer. This is one hour and two sensors, and the two
+  sources may average over different times, but it shows that our AQI values, and so our AQI alerts, can be too low for
+  some parts of the city.
 - **Fusion rule: source priority.** Open-Meteo is the main value. We first averaged both sources, but OpenWeather
   has no free weather history, so past rows and live rows would have been built differently (train/serve skew).
 - **Limitation:** Open-Meteo values are model estimates for the area, not readings from one station.
